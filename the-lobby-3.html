@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>The Lobby – Meet. Play. Compete. Win.</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:#0A0E1A; --navy-2:#0F1525; --navy-3:#141B30; --navy-4:#1C2540;
+  --violet:#7C3AED; --violet-light:#9D5FF5;
+  --cyan:#00F5FF; --cyan-dim:rgba(0,245,255,0.10);
+  --ember:#FF4D00; --gold:#FFB800;
+  --white:#E8EAF0; --muted:#6B7A99;
+  --border:rgba(255,255,255,0.07); --border-glow:rgba(0,245,255,0.18);
+  --bottom-nav:64px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;scroll-behavior:smooth;}
+body{
+  background:var(--navy);color:var(--white);
+  font-family:'Inter',sans-serif;font-size:14px;line-height:1.6;
+  overflow-x:hidden;
+  /* Portrait-first: single column, content flows vertically */
+  display:flex;flex-direction:column;max-width:480px;margin:0 auto;
+  position:relative;min-height:100vh;
+}
+a{color:inherit;text-decoration:none;}
+button{cursor:pointer;font-family:inherit;border:none;}
+
+/* ═══════════════════════════════════
+   TOP HEADER (fixed)
+═══════════════════════════════════ */
+.top-header{
+  position:fixed;top:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:480px;z-index:300;
+  background:rgba(10,14,26,0.95);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  height:56px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;
+}
+.hdr-logo{
+  font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;letter-spacing:2px;
+}
+.hdr-logo .b{color:var(--cyan);}
+.hdr-right{display:flex;align-items:center;gap:8px;}
+.hdr-btn{
+  width:34px;height:34px;border-radius:8px;background:var(--navy-3);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  font-size:16px;cursor:pointer;transition:all 0.2s;position:relative;
+}
+.hdr-btn:hover{border-color:var(--border-glow);}
+.notif-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--ember);border:1.5px solid var(--navy-2);}
+.hdr-avatar{
+  width:34px;height:34px;border-radius:50%;
+  background:linear-gradient(135deg,var(--violet),var(--cyan));
+  display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;
+  border:2px solid var(--violet);
+}
+
+/* ═══════════════════════════════════
+   SCROLL AREA
+═══════════════════════════════════ */
+.scroll-area{
+  margin-top:56px;
+  margin-bottom:var(--bottom-nav);
+  flex:1;overflow-y:auto;overflow-x:hidden;
+}
+
+/* ═══════════════════════════════════
+   PAGES
+═══════════════════════════════════ */
+.page{display:none;flex-direction:column;gap:0;animation:fadeIn 0.25s ease;}
+.page.active{display:flex;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ═══════════════════════════════════
+   BOTTOM NAV
+═══════════════════════════════════ */
+.bottom-nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:480px;height:var(--bottom-nav);z-index:300;
+  background:rgba(10,14,26,0.97);backdrop-filter:blur(24px);
+  border-top:1px solid var(--border);
+  display:flex;align-items:stretch;
+}
+.bn-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;cursor:pointer;transition:all 0.2s;position:relative;padding:4px 0 6px;
+}
+.bn-item:hover .bn-icon{transform:scale(1.15);}
+.bn-icon{font-size:22px;transition:all 0.25s;line-height:1;}
+.bn-label{font-size:9px;font-weight:600;letter-spacing:0.5px;color:var(--muted);transition:all 0.2s;font-family:'Rajdhani',sans-serif;text-transform:uppercase;}
+.bn-item.active .bn-icon{filter:drop-shadow(0 0 6px var(--cyan));}
+.bn-item.active .bn-label{color:var(--cyan);}
+.bn-pip{
+  position:absolute;top:6px;right:calc(50% - 16px);
+  width:7px;height:7px;border-radius:50%;background:var(--ember);
+  border:1.5px solid var(--navy);
+}
+.bn-indicator{
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  height:2px;width:28px;border-radius:2px;
+  background:linear-gradient(90deg,var(--violet),var(--cyan));
+  opacity:0;transition:opacity 0.2s;
+}
+.bn-item.active .bn-indicator{opacity:1;}
+
+/* ═══════════════════════════════════
+   GOOGLE SIGN-IN MODAL / SPLASH
+═══════════════════════════════════ */
+.auth-overlay{
+  position:fixed;inset:0;z-index:500;
+  background:rgba(0,0,0,0.7);backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.auth-sheet{
+  background:var(--navy-2);border:1px solid var(--border);border-radius:20px;
+  width:100%;max-width:380px;padding:32px 28px;text-align:center;
+  position:relative;
+}
+.auth-logo{
+  font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;letter-spacing:2px;
+  margin-bottom:8px;
+}
+.auth-logo .b{color:var(--cyan);}
+.auth-tagline{font-size:13px;color:var(--muted);margin-bottom:28px;line-height:1.6;}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:22px 0;font-size:11px;color:var(--muted);}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.btn-google{
+  width:100%;padding:13px 20px;border-radius:10px;
+  background:#fff;color:#1a1a1a;font-size:14px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  transition:all 0.2s;border:none;margin-bottom:12px;
+  box-shadow:0 2px 12px rgba(0,0,0,0.3);
+}
+.btn-google:hover{background:#f1f3f4;transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,0,0,0.4);}
+.google-g{
+  width:20px;height:20px;flex-shrink:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23EA4335' d='M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z'/%3E%3Cpath fill='%234285F4' d='M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z'/%3E%3Cpath fill='%23FBBC05' d='M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z'/%3E%3Cpath fill='%2334A853' d='M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.36-8.16 2.36-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.btn-email-auth{
+  width:100%;padding:13px 20px;border-radius:10px;
+  background:transparent;color:var(--white);font-size:14px;font-weight:500;
+  border:1px solid var(--border);transition:all 0.2s;
+}
+.btn-email-auth:hover{border-color:var(--border-glow);background:var(--navy-3);}
+.auth-terms{font-size:11px;color:var(--muted);margin-top:20px;line-height:1.6;}
+.auth-terms a{color:var(--cyan);}
+.auth-close{
+  position:absolute;top:14px;right:14px;
+  width:28px;height:28px;border-radius:50%;background:var(--navy-4);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  font-size:13px;cursor:pointer;color:var(--muted);
+}
+.auth-close:hover{color:var(--white);}
+.auth-existing{font-size:12px;color:var(--muted);margin-top:14px;}
+.auth-existing a{color:var(--cyan);cursor:pointer;}
+
+/* ═══════════════════════════════════
+   SHARED COMPONENTS
+═══════════════════════════════════ */
+.section-pad{padding:16px 16px 0;}
+.sec-label{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+.sec-title{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;line-height:1.1;}
+.muted{color:var(--muted);}
+.card{background:var(--navy-2);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.gap-cards{display:flex;flex-direction:column;gap:12px;padding:16px;}
+.row-scroll{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 12px;scrollbar-width:none;}
+.row-scroll::-webkit-scrollbar{display:none;}
+.section-header{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px;}
+.see-all{font-size:12px;color:var(--cyan);font-family:'JetBrains Mono',monospace;}
+
+/* Chip badges */
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:100px;font-size:10px;font-weight:600;}
+.chip-gold{background:rgba(255,184,0,0.12);color:var(--gold);border:1px solid rgba(255,184,0,0.25);}
+.chip-cyan{background:rgba(0,245,255,0.08);color:var(--cyan);border:1px solid rgba(0,245,255,0.2);}
+.chip-violet{background:rgba(124,58,237,0.12);color:var(--violet-light);border:1px solid rgba(124,58,237,0.3);}
+.chip-ember{background:rgba(255,77,0,0.12);color:var(--ember);border:1px solid rgba(255,77,0,0.25);}
+.chip-green{background:rgba(46,204,113,0.1);color:#2ECC71;border:1px solid rgba(46,204,113,0.25);}
+
+.filter-row{display:flex;gap:8px;overflow-x:auto;padding:0 16px 14px;scrollbar-width:none;}
+.filter-row::-webkit-scrollbar{display:none;}
+.fchip{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;transition:all 0.2s;white-space:nowrap;flex-shrink:0;}
+.fchip:hover{border-color:var(--border-glow);color:var(--white);}
+.fchip.active{background:var(--cyan-dim);border-color:var(--border-glow);color:var(--cyan);}
+
+/* ═══════════════════════════════════
+   HOME PAGE
+═══════════════════════════════════ */
+.hero-banner{
+  margin:12px 16px 0;border-radius:16px;overflow:hidden;
+  background:linear-gradient(160deg,#12093a 0%,#1a1060 50%,#0d1f3a 100%);
+  padding:28px 20px 24px;position:relative;
+}
+.hero-banner::before{
+  content:'';position:absolute;inset:0;
+  background-image:linear-gradient(rgba(0,245,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,255,0.03) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+.hero-banner::after{
+  content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(124,58,237,0.25) 0%,transparent 70%);pointer-events:none;
+}
+.hero-inner{position:relative;z-index:1;}
+.live-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(0,245,255,0.1);border:1px solid rgba(0,245,255,0.2);
+  border-radius:100px;padding:4px 12px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--cyan);
+  letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;
+}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--cyan);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,245,255,0.5);}50%{opacity:.7;box-shadow:0 0 0 5px rgba(0,245,255,0);}}
+.hero-h1{font-family:'Rajdhani',sans-serif;font-size:32px;font-weight:700;line-height:1;margin-bottom:8px;}
+.hero-h1 span{background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-sub{font-size:12px;color:var(--muted);margin-bottom:18px;line-height:1.7;}
+.hero-btns{display:flex;gap:10px;}
+.btn-hero{padding:10px 18px;border-radius:8px;background:var(--violet);color:#fff;font-size:12px;font-weight:700;font-family:'Rajdhani',sans-serif;letter-spacing:1px;box-shadow:0 0 20px rgba(124,58,237,0.4);transition:all 0.2s;}
+.btn-hero:hover{background:var(--violet-light);}
+.btn-hero-o{padding:10px 18px;border-radius:8px;border:1px solid rgba(0,245,255,0.25);background:rgba(0,245,255,0.05);color:var(--cyan);font-size:12px;font-weight:700;font-family:'Rajdhani',sans-serif;letter-spacing:1px;transition:all 0.2s;}
+
+/* Stats strip */
+.stats-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:12px 16px 0;background:var(--navy-2);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.stat-item{padding:12px 8px;text-align:center;border-right:1px solid var(--border);}
+.stat-item:last-child{border-right:none;}
+.stat-num{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;background:linear-gradient(135deg,var(--white),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.stat-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.3px;line-height:1.3;}
+
+/* Feed posts */
+.post-card{background:var(--navy-2);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:all 0.2s;}
+.post-card:hover{border-color:var(--border-glow);}
+.post-head{display:flex;align-items:center;gap:10px;padding:14px 14px 0;}
+.p-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-family:'Rajdhani',sans-serif;font-weight:700;flex-shrink:0;}
+.p-name{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;}
+.p-meta-row{display:flex;gap:7px;align-items:center;margin-top:1px;}
+.p-time{font-size:10px;color:var(--muted);}
+.p-type{font-size:9px;color:var(--violet-light);background:rgba(124,58,237,0.12);border-radius:4px;padding:1px 6px;font-family:'JetBrains Mono',monospace;}
+.post-img{margin:10px 14px 0;border-radius:10px;height:140px;display:flex;align-items:center;justify-content:center;font-size:48px;}
+.post-body{padding:10px 14px;font-size:13px;color:var(--muted);line-height:1.6;}
+.post-actions{display:flex;padding:0 8px 12px;gap:2px;}
+.p-act{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);padding:6px 10px;border-radius:8px;cursor:pointer;transition:all 0.2s;flex:1;justify-content:center;}
+.p-act:hover{background:rgba(255,255,255,0.04);color:var(--white);}
+.p-act.liked{color:#FF4D6D;}
+
+/* Player cards (horizontal scroll) */
+.player-card-h{
+  background:var(--navy-2);border:1px solid var(--border);border-radius:12px;
+  padding:16px 14px;text-align:center;min-width:130px;flex-shrink:0;
+  transition:all 0.2s;cursor:pointer;
+}
+.player-card-h:hover{border-color:var(--border-glow);transform:translateY(-2px);}
+.pc-avatar{width:52px;height:52px;border-radius:50%;margin:0 auto 10px;position:relative;display:flex;align-items:center;justify-content:center;font-size:22px;}
+.pc-ring{position:absolute;inset:-2px;border-radius:50%;background:linear-gradient(135deg,var(--violet),var(--cyan));z-index:-1;}
+.pc-inner{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;}
+.pc-name{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;margin-bottom:2px;}
+.pc-tag{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:8px;}
+.online-pip{width:7px;height:7px;border-radius:50%;background:#2ECC71;display:inline-block;animation:pulse 2s infinite;margin-left:4px;}
+
+/* Live tournament mini cards */
+.t-mini{background:var(--navy-2);border:1px solid var(--border);border-radius:12px;padding:14px;flex-shrink:0;min-width:220px;transition:all 0.2s;cursor:pointer;}
+.t-mini:hover{border-color:var(--border-glow);}
+.t-mini-game{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;}
+.t-mini-name{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;margin-bottom:10px;}
+.t-mini-meta{display:flex;align-items:center;justify-content:space-between;}
+.t-prize{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:var(--gold);}
+
+/* ═══════════════════════════════════
+   TOURNAMENTS PAGE
+═══════════════════════════════════ */
+.t-card{background:var(--navy-2);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:all 0.25s;cursor:pointer;}
+.t-card:hover{border-color:var(--border-glow);}
+.t-banner{height:100px;display:flex;align-items:center;justify-content:center;font-size:44px;position:relative;}
+.t-bdg{position:absolute;top:10px;right:10px;font-size:9px;font-weight:600;padding:3px 9px;border-radius:100px;font-family:'JetBrains Mono',monospace;}
+.b-live{background:rgba(255,77,0,0.2);color:var(--ember);border:1px solid rgba(255,77,0,0.3);}
+.b-open{background:rgba(0,245,255,0.1);color:var(--cyan);border:1px solid rgba(0,245,255,0.2);}
+.b-up{background:rgba(124,58,237,0.15);color:var(--violet-light);border:1px solid rgba(124,58,237,0.3);}
+.t-body{padding:14px 16px;}
+.t-game{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;}
+.t-name{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;margin-bottom:12px;}
+.t-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.t-stat .lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:1px;}
+.t-stat .val{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;}
+.t-prize-val{color:var(--gold);}
+.t-footer{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--border);}
+.t-prog{flex:1;margin-right:14px;}
+.t-prog-lbl{font-size:10px;color:var(--muted);margin-bottom:4px;}
+.t-prog-bar{height:3px;background:var(--navy-4);border-radius:3px;}
+.t-prog-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--violet),var(--cyan));}
+.btn-join{padding:8px 18px;border-radius:7px;background:var(--violet);color:#fff;font-size:11px;font-weight:700;font-family:'Rajdhani',sans-serif;letter-spacing:0.5px;transition:all 0.2s;}
+.btn-join:hover{background:var(--violet-light);}
+.btn-join.ok{background:#2ECC71;}
+
+/* Bracket */
+.bracket-box{background:var(--navy-2);border:1px solid var(--border);border-radius:14px;margin:0 16px 16px;padding:18px 16px;}
+.bracket-title{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;margin-bottom:14px;}
+.bracket{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;}
+.bracket::-webkit-scrollbar{display:none;}
+.br-col{min-width:130px;}
+.br-round{font-size:9px;color:var(--muted);font-family:'JetBrains Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;text-align:center;}
+.br-match{background:var(--navy-3);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:8px;}
+.br-team{display:flex;align-items:center;gap:6px;padding:7px 10px;font-size:11px;font-weight:500;border-bottom:1px solid var(--border);}
+.br-team:last-child{border-bottom:none;}
+.br-team.win{color:var(--cyan);font-weight:700;}
+.br-score{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11px;}
+
+/* ═══════════════════════════════════
+   PROFILE PAGE
+═══════════════════════════════════ */
+.prof-header{
+  background:linear-gradient(160deg,#12093a,#1a1060,#0d1f3a);
+  padding:20px 16px 0;position:relative;overflow:hidden;
+}
+.prof-header::after{content:'';position:absolute;top:-50px;right:-50px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,0.2),transparent 70%);pointer-events:none;}
+.prof-av-row{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:14px;}
+.prof-av{
+  width:76px;height:76px;border-radius:50%;
+  background:linear-gradient(135deg,var(--violet),var(--cyan));
+  display:flex;align-items:center;justify-content:center;font-size:32px;
+  border:3px solid var(--navy-2);position:relative;z-index:1;
+}
+.prof-av-actions{display:flex;gap:8px;}
+.btn-edit{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--white);font-size:11px;font-weight:500;transition:all 0.2s;}
+.btn-edit:hover{border-color:var(--border-glow);}
+.btn-msg{padding:8px 16px;border-radius:8px;background:var(--violet);color:#fff;font-size:11px;font-weight:600;transition:all 0.2s;}
+.btn-msg:hover{background:var(--violet-light);}
+.prof-name{font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;margin-bottom:2px;}
+.prof-tag{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:8px;}
+.prof-bio{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px;}
+.prof-badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.prof-stats-row{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border);}
+.pstat{padding:12px 6px;text-align:center;border-right:1px solid var(--border);}
+.pstat:last-child{border-right:none;}
+.pstat-num{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--cyan);}
+.pstat-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.3px;}
+
+/* Profile tabs */
+.prof-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--navy-2);}
+.ptab{flex:1;padding:12px 4px;text-align:center;background:none;color:var(--muted);font-size:12px;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.2s;cursor:pointer;}
+.ptab:hover{color:var(--white);}
+.ptab.active{color:var(--cyan);border-bottom-color:var(--cyan);}
+
+.game-row{display:flex;align-items:center;gap:12px;padding:12px;background:var(--navy-3);border-radius:10px;margin-bottom:8px;}
+.game-ico{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.game-name{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;}
+.game-rnk{font-size:10px;color:var(--muted);}
+.game-kda{margin-left:auto;text-align:right;}
+.game-kda .val{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:var(--cyan);}
+.game-kda .lbl{font-size:9px;color:var(--muted);}
+
+.trophy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.tphy{background:var(--navy-3);border:1px solid var(--border);border-radius:8px;padding:12px 8px;text-align:center;}
+.tphy-ico{font-size:24px;margin-bottom:4px;}
+.tphy-name{font-size:11px;font-weight:600;margin-bottom:1px;}
+.tphy-date{font-size:9px;color:var(--muted);}
+
+.conn-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--navy-3);border-radius:10px;margin-bottom:8px;}
+.conn-ico{font-size:18px;}
+.conn-name{font-size:13px;font-weight:500;}
+.conn-sts{margin-left:auto;font-size:10px;font-weight:600;padding:2px 8px;border-radius:4px;}
+.cs-on{background:rgba(46,204,113,0.1);color:#2ECC71;border:1px solid rgba(46,204,113,0.2);}
+.cs-off{background:rgba(107,122,153,0.08);color:var(--muted);border:1px solid rgba(107,122,153,0.15);}
+
+/* ═══════════════════════════════════
+   DM PAGE
+═══════════════════════════════════ */
+.dm-list-view{display:flex;flex-direction:column;}
+.dm-search-bar{margin:12px 16px;background:var(--navy-2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);}
+.dm-tabs-row{display:flex;border-bottom:1px solid var(--border);padding:0 16px;}
+.dm-tab{padding:10px 16px;background:none;color:var(--muted);font-size:12px;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;transition:all 0.2s;}
+.dm-tab.active{color:var(--cyan);border-bottom-color:var(--cyan);}
+.dm-entry{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;transition:all 0.2s;border-bottom:1px solid rgba(255,255,255,0.03);}
+.dm-entry:hover{background:var(--navy-2);}
+.dm-entry.unread{background:rgba(0,245,255,0.02);}
+.dm-av{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-family:'Rajdhani',sans-serif;font-weight:700;flex-shrink:0;position:relative;}
+.dm-pip{position:absolute;bottom:1px;right:1px;width:10px;height:10px;border-radius:50%;background:#2ECC71;border:2px solid var(--navy);}
+.dm-info{flex:1;min-width:0;}
+.dm-name{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;}
+.dm-preview{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dm-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;}
+.dm-time{font-size:10px;color:var(--muted);}
+.dm-unread-badge{background:var(--violet);color:#fff;border-radius:100px;font-size:9px;font-weight:700;padding:1px 6px;}
+
+/* Chat view */
+.chat-view{display:none;flex-direction:column;height:calc(100vh - 56px - var(--bottom-nav));}
+.chat-view.open{display:flex;}
+.chat-hdr{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--navy-2);}
+.chat-back{font-size:20px;cursor:pointer;padding:4px;margin-left:-4px;}
+.chat-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-family:'Rajdhani',sans-serif;font-weight:700;}
+.chat-name{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;}
+.chat-status{font-size:11px;color:#2ECC71;}
+.chat-acts{margin-left:auto;display:flex;gap:6px;}
+.chat-ico-btn{width:32px;height:32px;border-radius:8px;background:var(--navy-3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;}
+.msg-grp{display:flex;gap:8px;align-items:flex-end;}
+.msg-grp.mine{flex-direction:row-reverse;}
+.msg-av2{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-family:'Rajdhani',sans-serif;font-weight:700;flex-shrink:0;}
+.bubbles{display:flex;flex-direction:column;gap:3px;max-width:72%;}
+.msg-grp.mine .bubbles{align-items:flex-end;}
+.bubble{padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.5;}
+.b-them{background:var(--navy-3);border:1px solid var(--border);border-bottom-left-radius:4px;}
+.b-me{background:linear-gradient(135deg,var(--violet),#5B21B6);border-bottom-right-radius:4px;}
+.msg-ts{font-size:10px;color:var(--muted);padding:0 4px;}
+.chat-input-bar{padding:12px 14px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;background:var(--navy-2);}
+.chat-input{flex:1;background:var(--navy-3);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--white);font-family:'Inter',sans-serif;outline:none;transition:all 0.2s;}
+.chat-input:focus{border-color:var(--border-glow);}
+.chat-input::placeholder{color:var(--muted);}
+.send-btn{width:38px;height:38px;border-radius:9px;background:var(--violet);color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;}
+.send-btn:hover{background:var(--violet-light);}
+
+/* ═══════════════════════════════════
+   HIGHLIGHTS PAGE
+═══════════════════════════════════ */
+.hl-featured{margin:12px 16px 0;border-radius:14px;overflow:hidden;cursor:pointer;position:relative;border:1px solid var(--border);transition:all 0.2s;}
+.hl-featured:hover{border-color:var(--border-glow);}
+.hl-thumb-big{height:200px;display:flex;align-items:center;justify-content:center;font-size:64px;position:relative;}
+.hl-play-ov{position:absolute;inset:0;background:rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;}
+.hl-play-btn{width:52px;height:52px;border-radius:50%;background:rgba(124,58,237,0.9);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 24px rgba(124,58,237,0.6);}
+.hl-info-pad{padding:14px;}
+.hl-game-lbl{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.hl-title{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px;line-height:1.2;}
+.hl-stats{display:flex;gap:14px;font-size:11px;color:var(--muted);}
+
+.hl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px;}
+.hl-card-sm{background:var(--navy-2);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:all 0.2s;}
+.hl-card-sm:hover{border-color:var(--border-glow);}
+.hl-thumb-sm{height:90px;display:flex;align-items:center;justify-content:center;font-size:32px;position:relative;}
+.hl-play-sm{position:absolute;inset:0;background:rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.2s;}
+.hl-card-sm:hover .hl-play-sm{opacity:1;}
+.hl-play-sm-btn{width:32px;height:32px;border-radius:50%;background:rgba(124,58,237,0.9);display:flex;align-items:center;justify-content:center;font-size:12px;}
+.hl-info-sm{padding:10px;}
+.hl-game-sm{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'JetBrains Mono',monospace;margin-bottom:2px;}
+.hl-title-sm{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;line-height:1.2;margin-bottom:6px;}
+.hl-meta-sm{font-size:10px;color:var(--muted);}
+
+.creator-card{background:var(--navy-2);border:1px solid var(--border);border-radius:12px;padding:16px 12px;text-align:center;min-width:120px;flex-shrink:0;cursor:pointer;transition:all 0.2s;}
+.creator-card:hover{border-color:var(--border-glow);transform:translateY(-2px);}
+.cr-av{width:52px;height:52px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:22px;}
+.cr-name{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;margin-bottom:2px;}
+.cr-views{font-size:10px;color:var(--muted);}
+
+/* ═══════════════════════════════════
+   COMMUNITIES PAGE
+═══════════════════════════════════ */
+.comm-card{background:var(--navy-2);border:1px solid var(--border);border-radius:14px;overflow:hidden;cursor:pointer;transition:all 0.2s;}
+.comm-card:hover{border-color:var(--border-glow);}
+.comm-banner{height:72px;display:flex;align-items:center;justify-content:center;font-size:30px;}
+.comm-body{padding:14px;}
+.comm-name{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;margin-bottom:2px;}
+.comm-game{font-size:11px;color:var(--muted);margin-bottom:10px;}
+.comm-stats{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-bottom:12px;}
+.comm-stats strong{color:var(--white);font-family:'Rajdhani',sans-serif;font-size:15px;display:block;}
+.btn-join-c{width:100%;padding:8px;border-radius:8px;border:1px solid var(--border-glow);background:rgba(0,245,255,0.05);color:var(--cyan);font-size:12px;font-weight:600;font-family:'Rajdhani',sans-serif;transition:all 0.2s;cursor:pointer;}
+.btn-join-c:hover{background:rgba(0,245,255,0.1);}
+.btn-join-c.joined{background:rgba(46,204,113,0.08);border-color:rgba(46,204,113,0.25);color:#2ECC71;}
+
+/* ═══════════════════════════════════
+   RANK TIERS
+═══════════════════════════════════ */
+.ranks-scroll{display:flex;gap:10px;overflow-x:auto;padding:4px 16px 16px;scrollbar-width:none;}
+.ranks-scroll::-webkit-scrollbar{display:none;}
+.rank-card{background:var(--navy-2);border:1px solid var(--border);border-radius:12px;padding:14px 12px;text-align:center;min-width:80px;flex-shrink:0;transition:all 0.2s;cursor:pointer;}
+.rank-card:hover{transform:translateY(-3px);}
+.rank-ico{font-size:26px;margin-bottom:6px;}
+.rank-name{font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.5px;margin-bottom:2px;}
+.rank-xp{font-size:9px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+/* ═══════════════════════════════════
+   BOTTOM SPACER
+═══════════════════════════════════ */
+.page-spacer{height:16px;}
+
+/* ═══════════════════════════════════
+   FRIEND LINK SYSTEM
+═══════════════════════════════════ */
+/* Floating "Add In-Game" pill on player cards & profiles */
+.add-ingame-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 16px;border-radius:20px;border:none;
+  background:linear-gradient(135deg,var(--violet),#0077b6);
+  color:#fff;font-size:12px;font-weight:700;
+  font-family:'Rajdhani',sans-serif;letter-spacing:0.5px;
+  cursor:pointer;transition:all 0.2s;
+  box-shadow:0 2px 14px rgba(124,58,237,0.4);
+}
+.add-ingame-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(124,58,237,0.6);}
+.aib-icon{font-size:14px;}
+
+/* Compact link button in accounts tab */
+.fl-copy-btn{
+  padding:5px 12px;border-radius:6px;border:1px solid var(--border-glow);
+  background:var(--cyan-dim);color:var(--cyan);font-size:11px;font-weight:600;
+  cursor:pointer;transition:all 0.2s;white-space:nowrap;
+}
+.fl-copy-btn:hover{background:rgba(0,245,255,0.18);}
+.fl-copy-btn.copied{background:rgba(46,204,113,0.12);border-color:rgba(46,204,113,0.3);color:#2ECC71;}
+
+/* conn-item layout update for link button */
+.conn-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--navy-3);border-radius:10px;margin-bottom:8px;}
+.conn-left{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}
+.conn-details{min-width:0;}
+.conn-name{font-size:13px;font-weight:500;}
+.conn-username{font-size:10px;color:var(--cyan);font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* Full overlay sheet */
+.fl-overlay{
+  position:fixed;inset:0;z-index:600;
+  background:rgba(0,0,0,0.65);backdrop-filter:blur(12px);
+  display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity 0.25s;
+}
+.fl-overlay.open{opacity:1;pointer-events:all;}
+.fl-sheet{
+  width:100%;max-width:480px;
+  background:var(--navy-2);border-radius:20px 20px 0 0;
+  border:1px solid var(--border);border-bottom:none;
+  padding:20px 16px 32px;
+  transform:translateY(40px);transition:transform 0.3s ease;
+}
+.fl-overlay.open .fl-sheet{transform:translateY(0);}
+.fl-header{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.fl-av{
+  width:52px;height:52px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;border:2px solid var(--violet);
+}
+.fl-meta{flex:1;}
+.fl-name{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;}
+.fl-tag{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.fl-close{width:30px;height:30px;border-radius:50%;background:var(--navy-4);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;color:var(--muted);flex-shrink:0;}
+.fl-close:hover{color:var(--white);}
+.fl-desc{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:16px;padding:10px 12px;background:var(--navy-3);border-radius:8px;border:1px solid var(--border);}
+.fl-list{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+.fl-platform{
+  background:var(--navy-3);border:1px solid var(--border);border-radius:12px;
+  padding:12px 14px;display:flex;align-items:center;gap:12px;
+  transition:all 0.2s;
+}
+.fl-platform:hover{border-color:var(--border-glow);}
+.fl-plat-ico{font-size:24px;flex-shrink:0;}
+.fl-plat-info{flex:1;min-width:0;}
+.fl-plat-name{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;margin-bottom:1px;}
+.fl-plat-user{font-size:11px;color:var(--cyan);font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fl-plat-note{font-size:10px;color:var(--muted);margin-top:1px;}
+.fl-plat-actions{display:flex;gap:6px;flex-shrink:0;}
+.fl-link-btn{
+  padding:6px 12px;border-radius:8px;border:none;
+  background:var(--violet);color:#fff;font-size:11px;font-weight:700;
+  font-family:'Rajdhani',sans-serif;cursor:pointer;transition:all 0.2s;
+  display:flex;align-items:center;gap:4px;text-decoration:none;
+}
+.fl-link-btn:hover{background:var(--violet-light);}
+.fl-share-row{text-align:center;}
+.fl-share-btn{
+  padding:10px 28px;border-radius:20px;border:1px solid var(--border-glow);
+  background:rgba(0,245,255,0.06);color:var(--cyan);font-size:13px;font-weight:600;
+  font-family:'Rajdhani',sans-serif;cursor:pointer;transition:all 0.2s;
+}
+.fl-share-btn:hover{background:rgba(0,245,255,0.12);}
+
+/* Bubble friend card (sent in DMs) */
+.bubble-friend-card{
+  background:var(--navy-3);border:1px solid var(--border-glow);
+  border-radius:12px;overflow:hidden;min-width:200px;
+}
+.bfc-header{display:flex;align-items:center;gap:8px;padding:10px 12px 6px;border-bottom:1px solid var(--border);}
+.bfc-ico{font-size:18px;}
+.bfc-game{font-size:10px;color:var(--cyan);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;}
+.bfc-user{padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;color:var(--white);}
+.bfc-btn{
+  display:block;padding:8px 12px;background:var(--violet);color:#fff;font-size:11px;font-weight:700;
+  font-family:'Rajdhani',sans-serif;text-align:center;cursor:pointer;
+  transition:all 0.2s;text-decoration:none;letter-spacing:0.5px;
+}
+.bfc-btn:hover{background:var(--violet-light);}
+
+/* Add In-Game button in DM chat header */
+.chat-add-btn{
+  padding:5px 10px;border-radius:6px;border:none;
+  background:linear-gradient(135deg,var(--violet),#0077b6);color:#fff;
+  font-size:10px;font-weight:700;font-family:'Rajdhani',sans-serif;
+  cursor:pointer;white-space:nowrap;letter-spacing:0.3px;transition:all 0.2s;
+}
+.chat-add-btn:hover{opacity:0.85;}
+
+/* In-game badge on player scroll cards */
+.ingame-pill{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  margin-top:8px;padding:5px 10px;border-radius:20px;border:none;width:100%;
+  background:linear-gradient(135deg,rgba(124,58,237,0.2),rgba(0,119,182,0.2));
+  border:1px solid rgba(124,58,237,0.35);
+  color:var(--white);font-size:10px;font-weight:700;
+  font-family:'Rajdhani',sans-serif;cursor:pointer;transition:all 0.2s;letter-spacing:0.5px;
+}
+.ingame-pill:hover{background:linear-gradient(135deg,rgba(124,58,237,0.4),rgba(0,119,182,0.4));}
+
+/* Tournament participant add-button */
+.t-add-btn{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:4px 10px;border-radius:6px;border:none;
+  background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);
+  color:var(--violet-light);font-size:10px;font-weight:700;
+  font-family:'Rajdhani',sans-serif;cursor:pointer;transition:all 0.2s;
+}
+.t-add-btn:hover{background:rgba(124,58,237,0.3);}
+
+/* Toast notification */
+.toast{
+  position:fixed;bottom:calc(var(--bottom-nav) + 12px);left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--navy-3);border:1px solid var(--border-glow);
+  color:var(--white);font-size:13px;font-weight:500;
+  padding:10px 20px;border-radius:20px;z-index:700;
+  opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap;
+  box-shadow:0 4px 20px rgba(0,0,0,0.4);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--navy-4);border-radius:2px;}
+
+/* ═══════════════════════════════════
+   BUG CHATBOT
+═══════════════════════════════════ */
+.bug-fab{
+  position:fixed;bottom:calc(var(--bottom-nav) + 14px);right:16px;z-index:400;
+  width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,#00b4d8,#0077b6);
+  display:flex;align-items:center;justify-content:center;font-size:24px;
+  box-shadow:0 4px 20px rgba(0,180,216,0.5);cursor:pointer;
+  border:2px solid rgba(0,245,255,0.4);
+  transition:all 0.25s;animation:bugPulse 3s ease-in-out infinite;
+}
+.bug-fab:hover{transform:scale(1.1);box-shadow:0 6px 28px rgba(0,180,216,0.7);}
+@keyframes bugPulse{0%,100%{box-shadow:0 4px 20px rgba(0,180,216,0.5);}50%{box-shadow:0 4px 28px rgba(0,245,255,0.6),0 0 0 6px rgba(0,245,255,0.1);}}
+.bug-pip{position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#2ECC71;border:2px solid var(--navy);}
+
+.bug-window{
+  position:fixed;bottom:calc(var(--bottom-nav) + 76px);right:12px;z-index:401;
+  width:calc(100% - 24px);max-width:360px;
+  background:var(--navy-2);border:1px solid rgba(0,245,255,0.2);border-radius:18px;
+  overflow:hidden;display:none;flex-direction:column;
+  box-shadow:0 16px 48px rgba(0,0,0,0.6);
+  animation:slideUp 0.25s ease;
+}
+.bug-window.open{display:flex;}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.bug-hdr{
+  background:linear-gradient(135deg,#00b4d8,#0077b6);
+  padding:14px 16px;display:flex;align-items:center;gap:10px;
+}
+.bug-hdr-av{
+  width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.15);
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  border:2px solid rgba(255,255,255,0.3);
+}
+.bug-hdr-name{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:#fff;}
+.bug-hdr-status{font-size:11px;color:rgba(255,255,255,0.75);}
+.bug-hdr-close{margin-left:auto;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;color:#fff;}
+.bug-msgs{height:280px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--navy-3);}
+.bug-msg{display:flex;gap:8px;align-items:flex-end;}
+.bug-msg.mine{flex-direction:row-reverse;}
+.bug-av-sm{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;background:linear-gradient(135deg,#00b4d8,#0077b6);}
+.bug-bubble{padding:9px 13px;border-radius:14px;font-size:12px;line-height:1.5;max-width:80%;}
+.bug-b-bot{background:var(--navy-4);border:1px solid var(--border);border-bottom-left-radius:4px;}
+.bug-b-me{background:linear-gradient(135deg,var(--violet),#5B21B6);border-bottom-right-radius:4px;color:#fff;}
+.bug-typing{display:flex;align-items:center;gap:4px;padding:10px 14px;}
+.bug-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:bugDot 1.2s ease-in-out infinite;}
+.bug-dot:nth-child(2){animation-delay:0.2s;}
+.bug-dot:nth-child(3){animation-delay:0.4s;}
+@keyframes bugDot{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-5px);}}
+.bug-suggestions{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;border-top:1px solid var(--border);scrollbar-width:none;}
+.bug-suggestions::-webkit-scrollbar{display:none;}
+.bug-sug{padding:5px 12px;border-radius:20px;border:1px solid var(--border-glow);background:var(--cyan-dim);color:var(--cyan);font-size:11px;white-space:nowrap;cursor:pointer;transition:all 0.2s;flex-shrink:0;}
+.bug-sug:hover{background:rgba(0,245,255,0.18);}
+.bug-input-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--border);}
+.bug-input{flex:1;background:var(--navy-3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--white);font-family:'Inter',sans-serif;outline:none;}
+.bug-input:focus{border-color:rgba(0,245,255,0.3);}
+.bug-send{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#00b4d8,#0077b6);color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+
+/* ═══════════════════════════════════
+   STICKER PANEL (in DM chat)
+═══════════════════════════════════ */
+.sticker-panel{
+  display:none;border-top:1px solid var(--border);background:var(--navy-3);
+  padding:10px 12px;
+}
+.sticker-panel.open{display:block;}
+.sticker-tabs{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;scrollbar-width:none;}
+.sticker-tabs::-webkit-scrollbar{display:none;}
+.stk-tab{padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;transition:all 0.2s;white-space:nowrap;flex-shrink:0;}
+.stk-tab.active{background:var(--cyan-dim);border-color:var(--border-glow);color:var(--cyan);}
+.sticker-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-height:120px;overflow-y:auto;}
+.sticker-grid::-webkit-scrollbar{width:3px;}
+.sticker-grid::-webkit-scrollbar-thumb{background:var(--navy-4);}
+.stk{
+  aspect-ratio:1;border-radius:8px;background:var(--navy-4);
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  cursor:pointer;transition:all 0.2s;border:1px solid transparent;
+}
+.stk:hover{background:var(--navy-2);border-color:var(--border-glow);transform:scale(1.12);}
+.bubble-sticker{background:transparent !important;border:none !important;font-size:36px;padding:4px !important;line-height:1;}
+
+/* game categories grid */
+.games-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px 16px;}
+
+/* ═══════════════════════════════════
+   FRIEND LINK SYSTEM
+═══════════════════════════════════ */
+/* "Add in-game" pill button — appears everywhere */
+.add-ingame-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 13px;border-radius:20px;cursor:pointer;
+  background:rgba(0,245,255,0.07);border:1px solid var(--border-glow);
+  color:var(--cyan);font-size:11px;font-weight:600;
+  font-family:'Rajdhani',sans-serif;letter-spacing:0.5px;
+  transition:all 0.2s;white-space:nowrap;
+}
+.add-ingame-btn:hover{background:rgba(0,245,255,0.15);box-shadow:0 0 14px rgba(0,245,255,0.2);}
+.add-ingame-btn .aib-icon{font-size:13px;}
+
+/* Connected account row — upgraded with link button */
+.conn-item{display:flex;align-items:center;gap:10px;padding:12px;background:var(--navy-3);border-radius:10px;margin-bottom:8px;transition:all 0.2s;}
+.conn-item:hover{border-color:var(--border-glow);}
+.conn-left{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}
+.conn-ico{font-size:18px;flex-shrink:0;}
+.conn-details{flex:1;min-width:0;}
+.conn-name{font-size:13px;font-weight:600;}
+.conn-username{font-size:10px;color:var(--cyan);font-family:'JetBrains Mono',monospace;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.conn-sts{font-size:10px;font-weight:600;padding:2px 8px;border-radius:4px;flex-shrink:0;}
+.cs-on{background:rgba(46,204,113,0.1);color:#2ECC71;border:1px solid rgba(46,204,113,0.2);}
+.cs-off{background:rgba(107,122,153,0.08);color:var(--muted);border:1px solid rgba(107,122,153,0.15);}
+
+/* Friend Link Modal */
+.fl-overlay{
+  position:fixed;inset:0;z-index:600;
+  background:rgba(0,0,0,0.75);backdrop-filter:blur(12px);
+  display:none;align-items:flex-end;justify-content:center;
+  padding-bottom:calc(var(--bottom-nav) + 10px);
+}
+.fl-overlay.open{display:flex;}
+.fl-sheet{
+  background:var(--navy-2);border:1px solid var(--border);
+  border-radius:20px 20px 14px 14px;
+  width:100%;max-width:480px;padding:0 0 8px;
+  animation:sheetUp 0.28s cubic-bezier(.34,1.56,.64,1);
+  overflow:hidden;
+}
+@keyframes sheetUp{from{opacity:0;transform:translateY(40px);}to{opacity:1;transform:translateY(0);}}
+.fl-handle{width:36px;height:4px;border-radius:2px;background:var(--navy-4);margin:12px auto 0;}
+.fl-hdr{padding:16px 18px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+.fl-hdr-av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-family:'Rajdhani',sans-serif;font-weight:700;flex-shrink:0;}
+.fl-hdr-name{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;}
+.fl-hdr-tag{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.fl-close{margin-left:auto;width:28px;height:28px;border-radius:50%;background:var(--navy-4);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;color:var(--muted);}
+.fl-close:hover{color:var(--white);}
+.fl-title{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;padding:14px 18px 8px;}
+.fl-list{padding:0 12px 8px;display:flex;flex-direction:column;gap:8px;}
+.fl-platform{
+  background:var(--navy-3);border:1px solid var(--border);border-radius:12px;
+  padding:12px 14px;display:flex;align-items:center;gap:12px;
+  transition:all 0.2s;position:relative;overflow:hidden;
+}
+.fl-platform::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--accent,var(--cyan));border-radius:3px 0 0 3px;
+}
+.fl-platform:hover{border-color:var(--border-glow);}
+.fl-plat-ico{font-size:22px;flex-shrink:0;}
+.fl-plat-info{flex:1;min-width:0;}
+.fl-plat-name{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;margin-bottom:2px;}
+.fl-plat-user{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--cyan);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fl-plat-note{font-size:10px;color:var(--muted);margin-top:2px;}
+.fl-plat-actions{display:flex;gap:6px;flex-shrink:0;}
+.fl-copy-btn{
+  padding:6px 12px;border-radius:7px;background:rgba(0,245,255,0.08);
+  border:1px solid var(--border-glow);color:var(--cyan);font-size:11px;
+  font-weight:600;cursor:pointer;transition:all 0.2s;font-family:'Rajdhani',sans-serif;
+  white-space:nowrap;
+}
+.fl-copy-btn:hover{background:rgba(0,245,255,0.16);}
+.fl-copy-btn.copied{background:rgba(46,204,113,0.12);border-color:rgba(46,204,113,0.3);color:#2ECC71;}
+.fl-link-btn{
+  padding:6px 12px;border-radius:7px;background:var(--violet);
+  color:#fff;font-size:11px;font-weight:700;cursor:pointer;
+  transition:all 0.2s;font-family:'Rajdhani',sans-serif;white-space:nowrap;
+  text-decoration:none;display:flex;align-items:center;
+}
+.fl-link-btn:hover{background:var(--violet-light);box-shadow:0 0 12px rgba(124,58,237,0.4);}
+/* toast */
+.toast{
+  position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-20px);
+  background:rgba(46,204,113,0.95);color:#fff;
+  padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;
+  z-index:700;opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* In-chat friend card (message bubble type) */
+.bubble-friend-card{
+  background:var(--navy-3);border:1px solid var(--border-glow);border-radius:12px;
+  padding:12px;min-width:200px;max-width:240px;
+}
+.bfc-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.bfc-ico{font-size:18px;}
+.bfc-game{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;}
+.bfc-user{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--cyan);margin-bottom:10px;word-break:break-all;}
+.bfc-btn{
+  width:100%;padding:7px;border-radius:7px;background:var(--violet);color:#fff;
+  font-size:11px;font-weight:700;font-family:'Rajdhani',sans-serif;
+  text-align:center;cursor:pointer;transition:all 0.2s;display:block;
+  text-decoration:none;
+}
+.bfc-btn:hover{background:var(--violet-light);}
+
+/* "Add Me" quick-share in DM input area */
+.add-me-quick{
+  display:flex;gap:6px;overflow-x:auto;padding:8px 14px;
+  border-top:1px solid var(--border);scrollbar-width:none;
+  background:var(--navy-3);
+}
+.add-me-quick::-webkit-scrollbar{display:none;}
+.amq-chip{
+  display:flex;align-items:center;gap:5px;padding:5px 11px;
+  border-radius:20px;background:var(--navy-4);border:1px solid var(--border);
+  font-size:11px;font-weight:500;cursor:pointer;transition:all 0.2s;
+  white-space:nowrap;flex-shrink:0;
+}
+.amq-chip:hover{border-color:var(--border-glow);background:rgba(0,245,255,0.06);color:var(--cyan);}
+
+/* Tournament player list with add button */
+.t-players-section{padding:14px 16px;border-top:1px solid var(--border);}
+.t-players-label{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;}
+.t-player-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+.t-player-row:last-child{border-bottom:none;}
+.tp-av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-family:'Rajdhani',sans-serif;font-weight:700;flex-shrink:0;}
+.tp-name{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;flex:1;}
+.tp-rank{font-size:10px;color:var(--muted);}
+
+/* Community member row with add */
+.comm-members-strip{display:flex;gap:8px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none;}
+.comm-members-strip::-webkit-scrollbar{display:none;}
+.cm-member{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;transition:all 0.2s;min-width:56px;}
+.cm-member:hover{transform:translateY(-2px);}
+.cm-av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid var(--border);}
+.cm-name{font-size:10px;font-family:'Rajdhani',sans-serif;font-weight:700;text-align:center;}
+.game-cat-card{
+  background:var(--navy-2);border:1px solid var(--border);border-radius:12px;
+  overflow:hidden;cursor:pointer;transition:all 0.2s;
+}
+.game-cat-card:hover{border-color:var(--border-glow);transform:scale(1.03);}
+.gcat-thumb{height:64px;display:flex;align-items:center;justify-content:center;font-size:30px;}
+.gcat-name{padding:6px 8px 10px;font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;text-align:center;line-height:1.2;}
+
+/* ═══════════════════════════════════
+   FRIEND LINK SYSTEM
+═══════════════════════════════════ */
+/* "Add In-Game" pill button — appears everywhere */
+.add-ingame-btn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:6px 13px;border-radius:20px;
+  background:rgba(0,245,255,0.08);border:1px solid var(--border-glow);
+  color:var(--cyan);font-size:11px;font-weight:600;cursor:pointer;
+  transition:all 0.2s;font-family:'Rajdhani',sans-serif;letter-spacing:0.3px;
+  white-space:nowrap;flex-shrink:0;
+}
+.add-ingame-btn:hover{background:rgba(0,245,255,0.16);box-shadow:0 0 12px rgba(0,245,255,0.2);}
+.add-ingame-btn .link-icon{font-size:13px;}
+
+/* Friend Link Sheet (bottom sheet modal) */
+.fl-overlay{
+  position:fixed;inset:0;z-index:600;
+  background:rgba(0,0,0,0.65);backdrop-filter:blur(8px);
+  display:none;align-items:flex-end;justify-content:center;
+}
+.fl-overlay.open{display:flex;}
+.fl-sheet{
+  background:var(--navy-2);border:1px solid var(--border);
+  border-radius:20px 20px 0 0;width:100%;max-width:480px;
+  padding:0 0 32px;
+  animation:sheetUp 0.28s cubic-bezier(.22,.68,0,1.2);
+}
+@keyframes sheetUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.fl-handle{width:36px;height:4px;border-radius:2px;background:var(--navy-4);margin:12px auto 16px;}
+.fl-header{padding:0 20px 14px;border-bottom:1px solid var(--border);}
+.fl-player-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.fl-av{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.fl-pname{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;}
+.fl-ptag{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.fl-title{font-size:12px;color:var(--muted);margin-top:2px;}
+
+.fl-platforms{padding:14px 20px;}
+.fl-section-lbl{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--cyan);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;}
+.fl-platform-item{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 14px;background:var(--navy-3);border:1px solid var(--border);
+  border-radius:12px;margin-bottom:8px;transition:all 0.2s;
+}
+.fl-platform-item.connected{border-color:rgba(46,204,113,0.2);}
+.fl-platform-item.not-connected{opacity:0.55;}
+.fl-plat-ico{font-size:22px;flex-shrink:0;}
+.fl-plat-info{flex:1;min-width:0;}
+.fl-plat-name{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;}
+.fl-plat-user{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fl-plat-status{font-size:9px;font-weight:600;padding:2px 7px;border-radius:4px;flex-shrink:0;}
+.fl-status-on{background:rgba(46,204,113,0.1);color:#2ECC71;border:1px solid rgba(46,204,113,0.2);}
+.fl-status-off{background:rgba(107,122,153,0.1);color:var(--muted);border:1px solid rgba(107,122,153,0.15);}
+
+.fl-plat-actions{display:flex;gap:6px;margin-top:6px;}
+.fl-copy-btn{
+  display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;
+  background:var(--navy-4);border:1px solid var(--border);
+  color:var(--muted);font-size:10px;font-weight:500;cursor:pointer;transition:all 0.2s;
+}
+.fl-copy-btn:hover{border-color:var(--border-glow);color:var(--cyan);}
+.fl-copy-btn.copied{border-color:rgba(46,204,113,0.3);color:#2ECC71;background:rgba(46,204,113,0.06);}
+.fl-link-btn{
+  display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;
+  background:var(--violet);color:#fff;font-size:10px;font-weight:600;cursor:pointer;transition:all 0.2s;
+  font-family:'Rajdhani',sans-serif;letter-spacing:0.3px;
+}
+.fl-link-btn:hover{background:var(--violet-light);}
+.fl-close-btn{
+  width:100%;margin:4px 20px 0;width:calc(100% - 40px);
+  padding:12px;border-radius:10px;background:var(--navy-3);
+  border:1px solid var(--border);color:var(--muted);font-size:13px;font-weight:500;
+  cursor:pointer;transition:all 0.2s;
+}
+.fl-close-btn:hover{border-color:var(--border-glow);color:var(--white);}
+
+/* Inline tag badge used in DMs / tournament rosters */
+.ingame-tag-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--navy-3);border:1px solid var(--border);border-radius:8px;
+  padding:5px 10px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted);
+  margin-top:4px;
+}
+.ingame-tag-badge .plat-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.ingame-tag-badge .tag-val{color:var(--white);font-weight:500;}
+.ingame-tag-badge .copy-tag{margin-left:4px;cursor:pointer;color:var(--cyan);font-size:12px;transition:all 0.2s;}
+.ingame-tag-badge .copy-tag:hover{opacity:0.7;}
+
+/* Toast notification */
+.toast{
+  position:fixed;bottom:calc(var(--bottom-nav) + 80px);left:50%;transform:translateX(-50%);
+  background:rgba(46,204,113,0.9);color:#fff;padding:10px 20px;border-radius:10px;
+  font-size:13px;font-weight:600;z-index:700;opacity:0;pointer-events:none;
+  transition:opacity 0.25s;white-space:nowrap;
+}
+.toast.show{opacity:1;}
+
+/* ═══════════════════════════════════
+   BUG CHATBOT
+═══════════════════════════════════ */
+.bug-fab{
+  position:fixed;bottom:calc(var(--bottom-nav) + 14px);right:16px;z-index:400;
+  width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,#00c853,#00897b);
+  box-shadow:0 4px 20px rgba(0,200,83,0.45);
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;cursor:pointer;transition:all 0.25s;
+  border:2px solid rgba(0,200,83,0.4);
+  animation:bugPulse 3s ease-in-out infinite;
+}
+.bug-fab:hover{transform:scale(1.1);box-shadow:0 6px 28px rgba(0,200,83,0.65);}
+@keyframes bugPulse{0%,100%{box-shadow:0 4px 20px rgba(0,200,83,0.45);}50%{box-shadow:0 4px 30px rgba(0,200,83,0.7),0 0 0 8px rgba(0,200,83,0.08);}}
+.bug-pip{position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:#2ECC71;border:2px solid var(--navy);font-size:7px;display:flex;align-items:center;justify-content:center;color:#000;font-weight:700;}
+
+.bug-panel{
+  position:fixed;bottom:calc(var(--bottom-nav) + 76px);right:12px;z-index:400;
+  width:320px;max-height:480px;
+  background:var(--navy-2);border:1px solid rgba(0,200,83,0.25);border-radius:18px;
+  display:none;flex-direction:column;overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,0.6);
+}
+.bug-panel.open{display:flex;}
+.bug-hdr{
+  padding:14px 16px;background:linear-gradient(135deg,#003d2a,#004d36);
+  border-bottom:1px solid rgba(0,200,83,0.15);
+  display:flex;align-items:center;gap:10px;
+}
+.bug-av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#00c853,#00897b);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.bug-hdr-info .bug-name{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;color:var(--white);}
+.bug-hdr-info .bug-status{font-size:11px;color:#2ECC71;}
+.bug-close-btn{margin-left:auto;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.06);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;color:var(--muted);}
+.bug-close-btn:hover{color:var(--white);}
+.bug-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;max-height:320px;}
+.bug-msg{display:flex;gap:8px;align-items:flex-end;}
+.bug-msg.user{flex-direction:row-reverse;}
+.bug-msg-av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.bug-bubble{padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.5;max-width:80%;}
+.bug-bubble.bot{background:linear-gradient(135deg,#003d2a,#004d36);border:1px solid rgba(0,200,83,0.15);border-bottom-left-radius:4px;}
+.bug-bubble.usr{background:linear-gradient(135deg,var(--violet),#5B21B6);border-bottom-right-radius:4px;}
+.bug-typing{display:flex;gap:4px;align-items:center;padding:10px 14px;}
+.bug-typing span{width:7px;height:7px;border-radius:50%;background:#2ECC71;opacity:0.5;animation:bugDot 1.4s infinite;}
+.bug-typing span:nth-child(2){animation-delay:0.2s;}
+.bug-typing span:nth-child(3){animation-delay:0.4s;}
+@keyframes bugDot{0%,80%,100%{transform:scale(0.7);opacity:0.4;}40%{transform:scale(1);opacity:1;}}
+.bug-quick-btns{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px;}
+.bug-qbtn{padding:5px 11px;border-radius:20px;border:1px solid rgba(0,200,83,0.25);background:rgba(0,200,83,0.06);color:#2ECC71;font-size:11px;cursor:pointer;transition:all 0.2s;font-weight:500;}
+.bug-qbtn:hover{background:rgba(0,200,83,0.15);}
+.bug-input-row{padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:8px;}
+.bug-input{flex:1;background:var(--navy-3);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:12px;color:var(--white);font-family:'Inter',sans-serif;outline:none;}
+.bug-input:focus{border-color:rgba(0,200,83,0.35);}
+.bug-input::placeholder{color:var(--muted);}
+.bug-send{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#00c853,#00897b);border:none;color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+
+/* ═══════════════════════════════════
+   STICKER PANEL (DM)
+═══════════════════════════════════ */
+.sticker-panel{
+  display:none;background:var(--navy-3);border-top:1px solid var(--border);
+  padding:10px 12px;
+}
+.sticker-panel.open{display:block;}
+.sticker-tabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none;}
+.sticker-tabs::-webkit-scrollbar{display:none;}
+.stk-tab{padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;transition:all 0.2s;white-space:nowrap;flex-shrink:0;}
+.stk-tab.active{background:var(--cyan-dim);border-color:var(--border-glow);color:var(--cyan);}
+.sticker-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+.stk{
+  aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-size:26px;cursor:pointer;transition:all 0.2s;background:var(--navy-4);
+  border:1px solid var(--border);
+}
+.stk:hover{transform:scale(1.15);border-color:var(--border-glow);background:var(--navy-2);}
+
+/* bubble sticker style */
+.bubble.sticker{background:transparent;border:none;font-size:42px;padding:4px;}
+
+/* ═══════════════════════════════════
+   GAME CATEGORIES GRID
+═══════════════════════════════════ */
+.games-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px 16px;}
+.game-cat-card{
+  background:var(--navy-2);border:1px solid var(--border);border-radius:12px;
+  padding:14px 10px;text-align:center;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden;
+}
+.game-cat-card::after{content:'';position:absolute;inset:0;background:var(--gc-color,rgba(124,58,237,0.08));opacity:0;transition:opacity 0.2s;}
+.game-cat-card:hover{border-color:var(--border-glow);transform:translateY(-2px);}
+.game-cat-card:hover::after{opacity:1;}
+.gc-icon{font-size:28px;margin-bottom:6px;line-height:1;}
+.gc-name{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;margin-bottom:2px;}
+.gc-players{font-size:10px;color:var(--muted);}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     GOOGLE SIGN-IN OVERLAY
+══════════════════════════════════════ -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-sheet">
+    <span class="auth-close" onclick="closeAuth()">✕</span>
+    <div class="auth-logo"><span class="b">[</span>THE LOBBY<span class="b">]</span></div>
+    <p class="auth-tagline">Join 2.4M+ gamers.<br>Meet. Play. Compete. Win.</p>
+    <button class="btn-google" onclick="googleSignIn()">
+      <span class="google-g"></span>
+      Continue with Google
+    </button>
+    <div class="auth-divider">or</div>
+    <button class="btn-email-auth">Continue with Email</button>
+    <p class="auth-terms">By continuing you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.</p>
+    <p class="auth-existing">Already have an account? <a onclick="closeAuth()">Sign in</a></p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     TOP HEADER
+══════════════════════════════════════ -->
+<header class="top-header">
+  <div class="hdr-logo"><span class="b">[</span>THE LOBBY<span class="b">]</span></div>
+  <div class="hdr-right">
+    <div class="hdr-btn" id="notifBtn">🔔<span class="notif-dot"></span></div>
+    <div class="hdr-avatar" onclick="showPage('profile')">🦊</div>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════
+     SCROLL AREA
+══════════════════════════════════════ -->
+<div class="scroll-area" id="scrollArea">
+
+  <!-- ████████ HOME PAGE ████████ -->
+  <div class="page active" id="page-home">
+
+    <!-- Hero -->
+    <div class="hero-banner">
+      <div class="hero-inner">
+        <div class="live-pill"><span class="live-dot"></span>147,382 Online</div>
+        <div class="hero-h1">Meet. Play.<br><span>Compete. Win.</span></div>
+        <p class="hero-sub">The ultimate gaming social network where players connect, compete for real prizes, and build their legacy.</p>
+        <div class="hero-btns">
+          <button class="btn-hero" onclick="showPage('tournaments')">⚡ Tournaments</button>
+          <button class="btn-hero-o" onclick="showPage('highlights')">🎥 Highlights</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-strip">
+      <div class="stat-item"><div class="stat-num">2.4M</div><div class="stat-lbl">Players</div></div>
+      <div class="stat-item"><div class="stat-num">R12M</div><div class="stat-lbl">Prizes Won</div></div>
+      <div class="stat-item"><div class="stat-num">84K</div><div class="stat-lbl">Tourneys</div></div>
+      <div class="stat-item"><div class="stat-num">320+</div><div class="stat-lbl">Games</div></div>
+    </div>
+
+    <!-- Trending Players -->
+    <div class="section-header">
+      <div><div class="sec-label">// Players</div><div class="sec-title" style="font-size:18px;">Trending Now</div></div>
+      <span class="see-all" onclick="showPage('profile')">See all →</span>
+    </div>
+    <div class="row-scroll">
+      <div class="player-card-h" onclick="showPage('profile')">
+        <div class="pc-avatar"><div class="pc-ring"></div><div class="pc-inner" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div></div>
+        <div class="pc-name">ShadowAce</div>
+        <div class="pc-tag">#ZA-00147<span class="online-pip"></span></div>
+        <span class="chip chip-gold">👑 Legend</span>
+        <button class="add-ingame-btn" style="margin-top:8px;font-size:10px;padding:4px 10px;" onclick="event.stopPropagation();openFriendLink('ShadowAce','#ZA-00147','🦊','linear-gradient(135deg,#1a1040,#2d1b69)')"><span class="aib-icon">🔗</span> Add</button>
+      </div>
+      <div class="player-card-h">
+        <div class="pc-avatar"><div class="pc-ring"></div><div class="pc-inner" style="background:linear-gradient(135deg,#0d2137,#0a3d5c);">⚡</div></div>
+        <div class="pc-name">NovaPulse</div>
+        <div class="pc-tag">#ZA-00382<span class="online-pip"></span></div>
+        <span class="chip chip-ember">🔥 G.Master</span>
+        <button class="add-ingame-btn" style="margin-top:8px;font-size:10px;padding:4px 10px;" onclick="openFriendLink('NovaPulse','#ZA-00382','⚡','linear-gradient(135deg,#0d2137,#0a3d5c)')"><span class="aib-icon">🔗</span> Add</button>
+      </div>
+      <div class="player-card-h">
+        <div class="pc-avatar"><div class="pc-ring"></div><div class="pc-inner" style="background:linear-gradient(135deg,#1b0d37,#3b1f6e);">🔮</div></div>
+        <div class="pc-name">VoidStriker</div>
+        <div class="pc-tag">#ZA-00091</div>
+        <span class="chip chip-violet">💎 Master</span>
+        <button class="add-ingame-btn" style="margin-top:8px;font-size:10px;padding:4px 10px;" onclick="openFriendLink('VoidStriker','#ZA-00091','🔮','linear-gradient(135deg,#1b0d37,#3b1f6e)')"><span class="aib-icon">🔗</span> Add</button>
+      </div>
+      <div class="player-card-h">
+        <div class="pc-avatar"><div class="pc-ring"></div><div class="pc-inner" style="background:linear-gradient(135deg,#0d1f37,#1a3a5c);">🌊</div></div>
+        <div class="pc-name">TidalWave</div>
+        <div class="pc-tag">#ZA-00554<span class="online-pip"></span></div>
+        <span class="chip chip-cyan">💠 Diamond</span>
+        <button class="add-ingame-btn" style="margin-top:8px;font-size:10px;padding:4px 10px;" onclick="openFriendLink('TidalWave','#ZA-00554','🌊','linear-gradient(135deg,#0d1f37,#1a3a5c)')"><span class="aib-icon">🔗</span> Add</button>
+      </div>
+      <div class="player-card-h">
+        <div class="pc-avatar"><div class="pc-ring"></div><div class="pc-inner" style="background:linear-gradient(135deg,#1a0010,#3d001a);">🔴</div></div>
+        <div class="pc-name">CrimsonFox</div>
+        <div class="pc-tag">#ZA-00223<span class="online-pip"></span></div>
+        <span class="chip chip-violet">💜 Master</span>
+        <button class="add-ingame-btn" style="margin-top:8px;font-size:10px;padding:4px 10px;" onclick="openFriendLink('CrimsonFox','#ZA-00223','🔴','linear-gradient(135deg,#1a0010,#3d001a)')"><span class="aib-icon">🔗</span> Add</button>
+      </div>
+    </div>
+
+    <!-- Live Tournaments -->
+    <div class="section-header">
+      <div><div class="sec-label">// Compete</div><div class="sec-title" style="font-size:18px;">Live Tournaments</div></div>
+      <span class="see-all" onclick="showPage('tournaments')">All →</span>
+    </div>
+    <div class="row-scroll">
+      <div class="t-mini" onclick="showPage('tournaments')">
+        <div style="font-size:28px;margin-bottom:6px;">🔫</div>
+        <div class="t-mini-game">Valorant</div>
+        <div class="t-mini-name">Phantom Elite S4</div>
+        <div class="t-mini-meta"><span class="t-prize">R50,000</span><span class="chip chip-ember" style="font-size:9px;">● LIVE</span></div>
+      </div>
+      <div class="t-mini" onclick="showPage('tournaments')">
+        <div style="font-size:28px;margin-bottom:6px;">⚽</div>
+        <div class="t-mini-game">EA FC 25</div>
+        <div class="t-mini-name">Sunday League Pro</div>
+        <div class="t-mini-meta"><span class="t-prize">R10,000</span><span class="chip chip-cyan" style="font-size:9px;">OPEN</span></div>
+      </div>
+      <div class="t-mini" onclick="showPage('tournaments')">
+        <div style="font-size:28px;margin-bottom:6px;">🚀</div>
+        <div class="t-mini-game">Apex Legends</div>
+        <div class="t-mini-name">Apex Scramble</div>
+        <div class="t-mini-meta"><span class="t-prize">R25,000</span><span class="chip chip-violet" style="font-size:9px;">SOON</span></div>
+      </div>
+      <div class="t-mini" onclick="showPage('tournaments')">
+        <div style="font-size:28px;margin-bottom:6px;">💥</div>
+        <div class="t-mini-game">Call of Duty</div>
+        <div class="t-mini-name">CoD Warzone Cup</div>
+        <div class="t-mini-meta"><span class="t-prize">R30,000</span><span class="chip chip-ember" style="font-size:9px;">● LIVE</span></div>
+      </div>
+      <div class="t-mini" onclick="showPage('tournaments')">
+        <div style="font-size:28px;margin-bottom:6px;">🔥</div>
+        <div class="t-mini-game">Free Fire</div>
+        <div class="t-mini-name">FF Grand Invitational</div>
+        <div class="t-mini-meta"><span class="t-prize">R12,000</span><span class="chip chip-cyan" style="font-size:9px;">OPEN</span></div>
+      </div>
+      <div class="t-mini" onclick="showPage('tournaments')">
+        <div style="font-size:28px;margin-bottom:6px;">🧱</div>
+        <div class="t-mini-game">Roblox</div>
+        <div class="t-mini-name">Roblox Blox Cup</div>
+        <div class="t-mini-meta"><span class="t-prize">R5,000</span><span class="chip chip-violet" style="font-size:9px;">SOON</span></div>
+      </div>
+    </div>
+
+    <!-- Activity Feed -->
+    <div class="section-header">
+      <div><div class="sec-label">// Feed</div><div class="sec-title" style="font-size:18px;">Activity</div></div>
+    </div>
+    <div class="gap-cards" style="padding-top:0;">
+      <div class="post-card">
+        <div class="post-head">
+          <div class="p-av" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div>
+          <div><div class="p-name">ShadowAce</div><div class="p-meta-row"><span class="p-time">2h ago</span><span class="p-type">TOURNEY WIN</span></div></div>
+        </div>
+        <div class="post-img" style="background:linear-gradient(135deg,#0f0a20,#2a1060);">🏆</div>
+        <div class="post-body">WE WON 🔥 Phantom Elite Series Season 4 Champions. R50,000 split with the squad. Thanks everyone who watched — insane energy tonight!</div>
+        <div class="post-actions"><span class="p-act like-btn">❤️ 1,842</span><span class="p-act">💬 234</span><span class="p-act">↗️ Share</span></div>
+      </div>
+      <div class="post-card">
+        <div class="post-head">
+          <div class="p-av" style="background:linear-gradient(135deg,#0d2137,#0a3d5c);">⚡</div>
+          <div><div class="p-name">NovaPulse</div><div class="p-meta-row"><span class="p-time">5h ago</span><span class="p-type">HIGHLIGHT</span></div></div>
+        </div>
+        <div class="post-body">That ceiling shot clip hit 200K views 😭 Still can't believe I landed it in a tournament. Thanks for all the love!</div>
+        <div class="post-actions"><span class="p-act like-btn">❤️ 4,201</span><span class="p-act">💬 87</span><span class="p-act">↗️ Share</span></div>
+      </div>
+      <div class="post-card">
+        <div class="post-head">
+          <div class="p-av" style="background:linear-gradient(135deg,#1a000a,#3d001a);">🔴</div>
+          <div><div class="p-name">CrimsonFox</div><div class="p-meta-row"><span class="p-time">2d ago</span><span class="p-type">CLIP</span></div></div>
+        </div>
+        <div class="post-img" style="background:linear-gradient(135deg,#1a0010,#3d0025);">🚀</div>
+        <div class="post-body">1v3 ranked clutch with 4hp left. Grandmaster grind is REAL. Drop a 🔥 if you want the full VOD.</div>
+        <div class="post-actions"><span class="p-act like-btn">❤️ 2,819</span><span class="p-act">💬 174</span><span class="p-act">↗️ Share</span></div>
+      </div>
+    </div>
+    <div class="page-spacer"></div>
+  </div>
+
+  <!-- ████████ TOURNAMENTS PAGE ████████ -->
+  <div class="page" id="page-tournaments">
+    <div class="section-pad" style="padding-bottom:12px;">
+      <div class="sec-label">// Compete & Win</div>
+      <div class="sec-title">Tournaments</div>
+      <p class="muted" style="font-size:12px;margin-top:4px;">Enter, compete, claim real prize pools.</p>
+    </div>
+    <div class="filter-row">
+      <button class="fchip active">All</button>
+      <button class="fchip">Live</button>
+      <button class="fchip">Open</button>
+      <button class="fchip">Upcoming</button>
+      <button class="fchip">Solo</button>
+      <button class="fchip">Team</button>
+      <button class="fchip">Valorant</button>
+      <button class="fchip">Call of Duty</button>
+      <button class="fchip">Free Fire</button>
+      <button class="fchip">EA FC 25</button>
+      <button class="fchip">Apex</button>
+      <button class="fchip">Roblox</button>
+      <button class="fchip">Fortnite</button>
+      <button class="fchip">Warzone</button>
+    </div>
+    <div class="gap-cards" style="padding-top:0;">
+      <div class="t-card">
+        <div class="t-banner" style="background:linear-gradient(135deg,#0f0a2a,#1a1050);">🔫<span class="t-bdg b-live">● LIVE</span></div>
+        <div class="t-body">
+          <div class="t-game">Valorant</div>
+          <div class="t-name">Phantom Elite Series — Season 4</div>
+          <div class="t-row">
+            <div class="t-stat"><div class="lbl">Prize Pool</div><div class="val t-prize-val">R50,000</div></div>
+            <div class="t-stat"><div class="lbl">Entry Fee</div><div class="val">R500</div></div>
+            <div class="t-stat"><div class="lbl">Format</div><div class="val">5v5</div></div>
+          </div>
+        </div>
+        <div class="t-footer">
+          <div class="t-prog"><div class="t-prog-lbl">87 / 100 players</div><div class="t-prog-bar"><div class="t-prog-fill" style="width:87%"></div></div></div>
+          <button class="btn-join">JOIN</button>
+        </div>
+        <div class="t-players-section">
+          <div class="t-players-label">// Top Registered Players</div>
+          <div class="t-player-row">
+            <div class="tp-av" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div>
+            <div><div class="tp-name">ShadowAce</div><div class="tp-rank">👑 Legend</div></div>
+            <button class="add-ingame-btn" onclick="openFriendLink('ShadowAce','#ZA-00147','🦊','linear-gradient(135deg,#1a1040,#2d1b69)')"><span class="aib-icon">🔗</span> Add</button>
+          </div>
+          <div class="t-player-row">
+            <div class="tp-av" style="background:linear-gradient(135deg,#0d2137,#0a3d5c);">⚡</div>
+            <div><div class="tp-name">NovaPulse</div><div class="tp-rank">🔥 G.Master</div></div>
+            <button class="add-ingame-btn" onclick="openFriendLink('NovaPulse','#ZA-00382','⚡','linear-gradient(135deg,#0d2137,#0a3d5c)')"><span class="aib-icon">🔗</span> Add</button>
+          </div>
+          <div class="t-player-row">
+            <div class="tp-av" style="background:linear-gradient(135deg,#1b0d37,#3b1f6e);">🔮</div>
+            <div><div class="tp-name">VoidStriker</div><div class="tp-rank">💎 Master</div></div>
+            <button class="add-ingame-btn" onclick="openFriendLink('VoidStriker','#ZA-00091','🔮','linear-gradient(135deg,#1b0d37,#3b1f6e)')"><span class="aib-icon">🔗</span> Add</button>
+          </div>
+        </div>
+      </div>
+      <div class="t-card">
+        <div class="t-banner" style="background:linear-gradient(135deg,#0a1a10,#0a2d1a);">⚽<span class="t-bdg b-open">OPEN</span></div>
+        <div class="t-body">
+          <div class="t-game">EA FC 25</div>
+          <div class="t-name">Sunday League Pro Cup</div>
+          <div class="t-row">
+            <div class="t-stat"><div class="lbl">Prize Pool</div><div class="val t-prize-val">R10,000</div></div>
+            <div class="t-stat"><div class="lbl">Entry Fee</div><div class="val">R100</div></div>
+            <div class="t-stat"><div class="lbl">Format</div><div class="val">Solo</div></div>
+          </div>
+        </div>
+        <div class="t-footer">
+          <div class="t-prog"><div class="t-prog-lbl">42 / 128 players</div><div class="t-prog-bar"><div class="t-prog-fill" style="width:33%"></div></div></div>
+          <button class="btn-join">JOIN</button>
+        </div>
+      </div>
+      <div class="t-card">
+        <div class="t-banner" style="background:linear-gradient(135deg,#1a100a,#2d1a0a);">🚀<span class="t-bdg b-up">UPCOMING</span></div>
+        <div class="t-body">
+          <div class="t-game">Apex Legends</div>
+          <div class="t-name">Apex Scramble Championship</div>
+          <div class="t-row">
+            <div class="t-stat"><div class="lbl">Prize Pool</div><div class="val t-prize-val">R25,000</div></div>
+            <div class="t-stat"><div class="lbl">Entry Fee</div><div class="val">R250</div></div>
+            <div class="t-stat"><div class="lbl">Format</div><div class="val">Trio</div></div>
+          </div>
+        </div>
+        <div class="t-footer">
+          <div class="t-prog"><div class="t-prog-lbl">12 / 60 squads</div><div class="t-prog-bar"><div class="t-prog-fill" style="width:20%"></div></div></div>
+          <button class="btn-join">REGISTER</button>
+        </div>
+      </div>
+      <div class="t-card">
+        <div class="t-banner" style="background:linear-gradient(135deg,#001a1a,#003d3d);">🏎️<span class="t-bdg b-open">OPEN</span></div>
+        <div class="t-body">
+          <div class="t-game">Rocket League</div>
+          <div class="t-name">RL Rivals Cup — Doubles</div>
+          <div class="t-row">
+            <div class="t-stat"><div class="lbl">Prize Pool</div><div class="val t-prize-val">R8,000</div></div>
+            <div class="t-stat"><div class="lbl">Entry Fee</div><div class="val">R80</div></div>
+            <div class="t-stat"><div class="lbl">Format</div><div class="val">2v2</div></div>
+          </div>
+        </div>
+        <div class="t-footer">
+          <div class="t-prog"><div class="t-prog-lbl">28 / 64 teams</div><div class="t-prog-bar"><div class="t-prog-fill" style="width:44%"></div></div></div>
+          <button class="btn-join">JOIN</button>
+        </div>
+      </div>
+      <div class="t-card">
+        <div class="t-banner" style="background:linear-gradient(135deg,#1a0010,#3d002a);">🔴<span class="t-bdg b-live">● LIVE</span></div>
+        <div class="t-body">
+          <div class="t-game">Warzone</div>
+          <div class="t-name">Warzone Massacre Invitational</div>
+          <div class="t-row">
+            <div class="t-stat"><div class="lbl">Prize Pool</div><div class="val t-prize-val">R30,000</div></div>
+            <div class="t-stat"><div class="lbl">Entry Fee</div><div class="val">R300</div></div>
+            <div class="t-stat"><div class="lbl">Format</div><div class="val">Quads</div></div>
+          </div>
+        </div>
+        <div class="t-footer">
+          <div class="t-prog"><div class="t-prog-lbl">92 / 100 squads</div><div class="t-prog-bar"><div class="t-prog-fill" style="width:92%"></div></div></div>
+          <button class="btn-join">JOIN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bracket -->
+    <div class="bracket-box">
+      <div class="bracket-title">🏆 Phantom Elite S4 — Bracket</div>
+      <div class="bracket">
+        <div class="br-col">
+          <div class="br-round">Quarter Finals</div>
+          <div class="br-match"><div class="br-team win">ShadowAce<span class="br-score">13</span></div><div class="br-team">NightHawk<span class="br-score">7</span></div></div>
+          <div class="br-match"><div class="br-team win">VoidStriker<span class="br-score">13</span></div><div class="br-team">StormRider<span class="br-score">9</span></div></div>
+          <div class="br-match"><div class="br-team win">NovaPulse<span class="br-score">13</span></div><div class="br-team">GhostByte<span class="br-score">5</span></div></div>
+          <div class="br-match"><div class="br-team win">CrimsonFox<span class="br-score">13</span></div><div class="br-team">IronClad<span class="br-score">11</span></div></div>
+        </div>
+        <div class="br-col">
+          <div class="br-round">Semi Finals</div>
+          <div class="br-match"><div class="br-team win">ShadowAce<span class="br-score">13</span></div><div class="br-team">VoidStriker<span class="br-score">8</span></div></div>
+          <div class="br-match"><div class="br-team">NovaPulse<span class="br-score">—</span></div><div class="br-team">CrimsonFox<span class="br-score">—</span></div></div>
+        </div>
+        <div class="br-col">
+          <div class="br-round">Grand Final</div>
+          <div class="br-match"><div class="br-team" style="color:var(--muted);">TBD<span class="br-score">—</span></div><div class="br-team" style="color:var(--muted);">TBD<span class="br-score">—</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ranks -->
+    <div class="section-header" style="margin-top:4px;">
+      <div><div class="sec-label">// Climb</div><div class="sec-title" style="font-size:18px;">Rank Tiers</div></div>
+    </div>
+    <div class="ranks-scroll">
+      <div class="rank-card"><div class="rank-ico">🥉</div><div class="rank-name" style="color:#CD7F32;">Bronze</div><div class="rank-xp">0–999 XP</div></div>
+      <div class="rank-card"><div class="rank-ico">🥈</div><div class="rank-name" style="color:#9E9E9E;">Silver</div><div class="rank-xp">1K–2.9K</div></div>
+      <div class="rank-card"><div class="rank-ico">🥇</div><div class="rank-name" style="color:var(--gold);">Gold</div><div class="rank-xp">3K–5.9K</div></div>
+      <div class="rank-card"><div class="rank-ico">💠</div><div class="rank-name" style="color:#63B3ED;">Platinum</div><div class="rank-xp">6K–9.9K</div></div>
+      <div class="rank-card"><div class="rank-ico">💎</div><div class="rank-name" style="color:var(--cyan);">Diamond</div><div class="rank-xp">10K–14.9K</div></div>
+      <div class="rank-card"><div class="rank-ico">🔮</div><div class="rank-name" style="color:var(--violet-light);">Master</div><div class="rank-xp">15K–24.9K</div></div>
+      <div class="rank-card"><div class="rank-ico">🔥</div><div class="rank-name" style="color:var(--ember);">G.Master</div><div class="rank-xp">25K–49.9K</div></div>
+      <div class="rank-card" style="border-color:rgba(255,184,0,0.3);"><div class="rank-ico">👑</div><div class="rank-name" style="color:var(--gold);">Legend</div><div class="rank-xp">50K+ XP</div></div>
+    </div>
+    <div class="page-spacer"></div>
+  </div>
+
+  <!-- ████████ PROFILE PAGE ████████ -->
+  <div class="page" id="page-profile">
+    <div class="prof-header">
+      <div class="prof-av-row">
+        <div class="prof-av">🦊</div>
+        <div class="prof-av-actions">
+          <button class="btn-edit">✏️ Edit</button>
+          <button class="btn-msg" onclick="showPage('dms')">💬 Message</button>
+          <button class="add-ingame-btn" onclick="openFriendLink('ShadowAce','#ZA-00147','🦊','linear-gradient(135deg,#1a1040,#2d1b69)')"><span class="aib-icon">🔗</span> Add</button>
+        </div>
+      </div>
+      <div class="prof-name">ShadowAce</div>
+      <div class="prof-tag">#ZA-00147 &nbsp;· &nbsp;<span style="color:#2ECC71;">● Online</span></div>
+      <div class="prof-bio">Full-time grinder. Valorant IGL. Trophy hunter. SA's top rated duelist two seasons running. Let's run it 🎯</div>
+      <div class="prof-badges">
+        <span class="chip chip-gold">⭐ MVP x12</span>
+        <span class="chip chip-cyan">✓ Verified</span>
+        <span class="chip chip-violet">🏅 Top 10 SA</span>
+        <span class="chip chip-ember">🔥 G.Master</span>
+      </div>
+      <div class="prof-stats-row">
+        <div class="pstat"><div class="pstat-num">4.2K</div><div class="pstat-lbl">Followers</div></div>
+        <div class="pstat"><div class="pstat-num">287</div><div class="pstat-lbl">Wins</div></div>
+        <div class="pstat"><div class="pstat-num">91%</div><div class="pstat-lbl">Win Rate</div></div>
+        <div class="pstat"><div class="pstat-num">R82K</div><div class="pstat-lbl">Prizes</div></div>
+      </div>
+    </div>
+
+    <div class="prof-tabs">
+      <button class="ptab active" data-tab="posts">Posts</button>
+      <button class="ptab" data-tab="stats">Stats</button>
+      <button class="ptab" data-tab="trophies">Trophies</button>
+      <button class="ptab" data-tab="accounts">Accounts</button>
+    </div>
+
+    <!-- Posts tab -->
+    <div id="tab-posts" class="gap-cards">
+      <div class="post-card">
+        <div class="post-head"><div class="p-av" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div><div><div class="p-name">ShadowAce</div><div class="p-meta-row"><span class="p-time">2h ago</span><span class="p-type">TOURNAMENT WIN</span></div></div></div>
+        <div class="post-img" style="background:linear-gradient(135deg,#0f0a20,#2a1060);">🏆</div>
+        <div class="post-body">WE WON 🔥 Phantom Elite Series Season 4. R50,000 in the bag!</div>
+        <div class="post-actions"><span class="p-act like-btn">❤️ 1,842</span><span class="p-act">💬 234</span><span class="p-act">↗️ Share</span></div>
+      </div>
+      <div class="post-card">
+        <div class="post-head"><div class="p-av" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div><div><div class="p-name">ShadowAce</div><div class="p-meta-row"><span class="p-time">3d ago</span><span class="p-type">HIGHLIGHT</span></div></div></div>
+        <div class="post-body">42-kill game in the semi finals. This is what Grandmaster grind looks like 🎯 Full VOD dropping soon.</div>
+        <div class="post-actions"><span class="p-act like-btn">❤️ 3,190</span><span class="p-act">💬 411</span><span class="p-act">↗️ Share</span></div>
+      </div>
+    </div>
+
+    <!-- Stats tab -->
+    <div id="tab-stats" class="gap-cards" style="display:none;">
+      <div class="game-row"><div class="game-ico" style="background:linear-gradient(135deg,#0f0a20,#2a1060);">🔫</div><div><div class="game-name">Valorant</div><div class="game-rnk">Grandmaster · Act 3</div></div><div class="game-kda"><div class="val">2.8</div><div class="lbl">KDA</div></div></div>
+      <div class="game-row"><div class="game-ico" style="background:linear-gradient(135deg,#0d2137,#0a3d5c);">🏹</div><div><div class="game-name">CS2</div><div class="game-rnk">Global Elite</div></div><div class="game-kda"><div class="val">1.9</div><div class="lbl">KDA</div></div></div>
+      <div class="game-row"><div class="game-ico" style="background:linear-gradient(135deg,#001a1a,#003d3d);">🎮</div><div><div class="game-name">Warzone</div><div class="game-rnk">Top 500 SA</div></div><div class="game-kda"><div class="val">3.4</div><div class="lbl">KDA</div></div></div>
+    </div>
+
+    <!-- Trophies tab -->
+    <div id="tab-trophies" class="gap-cards" style="display:none;">
+      <div class="trophy-grid">
+        <div class="tphy"><div class="tphy-ico">🥇</div><div class="tphy-name">Phantom S4</div><div class="tphy-date">Jun 2026</div></div>
+        <div class="tphy"><div class="tphy-ico">🥇</div><div class="tphy-name">Phantom S3</div><div class="tphy-date">Mar 2026</div></div>
+        <div class="tphy"><div class="tphy-ico">🥈</div><div class="tphy-name">SA Masters</div><div class="tphy-date">Jan 2026</div></div>
+        <div class="tphy"><div class="tphy-ico">🥇</div><div class="tphy-name">Apex Cup</div><div class="tphy-date">Nov 2025</div></div>
+        <div class="tphy"><div class="tphy-ico">🏅</div><div class="tphy-name">CS2 Open</div><div class="tphy-date">Oct 2025</div></div>
+        <div class="tphy"><div class="tphy-ico">⭐</div><div class="tphy-name">MVP Award</div><div class="tphy-date">12× times</div></div>
+      </div>
+    </div>
+
+    <!-- Accounts tab -->
+    <div id="tab-accounts" class="gap-cards" style="display:none;">
+      <div style="background:var(--navy-3);border-radius:12px;padding:14px;border:1px solid var(--border);">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:12px;font-family:'JetBrains Mono',monospace;letter-spacing:1px;text-transform:uppercase;">// Your Connected Accounts</div>
+        <p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:14px;">Players who view your profile can instantly generate a friend request link to add you in-game. Tap <span style="color:var(--cyan);">Add In-Game</span> on any profile to connect.</p>
+        <button class="add-ingame-btn" onclick="openFriendLink('ShadowAce','#ZA-00147','🦊','linear-gradient(135deg,#1a1040,#2d1b69)')"><span class="aib-icon">🔗</span> Share My Friend Links</button>
+      </div>
+      <div class="conn-item" style="border:1px solid var(--border);">
+        <div class="conn-left">
+          <span class="conn-ico">🎮</span>
+          <div class="conn-details">
+            <div class="conn-name">Steam</div>
+            <div class="conn-username">shadowace_za</div>
+          </div>
+        </div>
+        <button class="fl-copy-btn" onclick="copyAndLink('steam://friends/add/shadowace_za','shadowace_za')">🔗 Link</button>
+      </div>
+      <div class="conn-item" style="border:1px solid var(--border);">
+        <div class="conn-left">
+          <span class="conn-ico">🟣</span>
+          <div class="conn-details">
+            <div class="conn-name">Riot Games</div>
+            <div class="conn-username">ShadowAce#ZA1</div>
+          </div>
+        </div>
+        <button class="fl-copy-btn" onclick="copyAndLink('riotclient://friend/add/ShadowAce%23ZA1','ShadowAce#ZA1')">🔗 Link</button>
+      </div>
+      <div class="conn-item" style="border:1px solid var(--border);">
+        <div class="conn-left">
+          <span class="conn-ico">▶️</span>
+          <div class="conn-details">
+            <div class="conn-name">Epic Games</div>
+            <div class="conn-username">ShadowAce_ZA</div>
+          </div>
+        </div>
+        <button class="fl-copy-btn" onclick="copyAndLink('com.epicgames.launcher://apps/friends?add=ShadowAce_ZA','ShadowAce_ZA')">🔗 Link</button>
+      </div>
+      <div class="conn-item" style="border:1px solid rgba(107,122,153,0.15);">
+        <div class="conn-left">
+          <span class="conn-ico">🎮</span>
+          <div class="conn-details">
+            <div class="conn-name">Xbox</div>
+            <div class="conn-username" style="color:var(--muted);">Not connected</div>
+          </div>
+        </div>
+        <span class="conn-sts cs-off">+ Connect</span>
+      </div>
+      <div class="conn-item" style="border:1px solid rgba(107,122,153,0.15);">
+        <div class="conn-left">
+          <span class="conn-ico">🔵</span>
+          <div class="conn-details">
+            <div class="conn-name">PlayStation</div>
+            <div class="conn-username" style="color:var(--muted);">Not connected</div>
+          </div>
+        </div>
+        <span class="conn-sts cs-off">+ Connect</span>
+      </div>
+      <div class="conn-item" style="border:1px solid rgba(107,122,153,0.15);">
+        <div class="conn-left">
+          <span class="conn-ico">💥</span>
+          <div class="conn-details">
+            <div class="conn-name">Call of Duty</div>
+            <div class="conn-username" style="color:var(--muted);">Not connected</div>
+          </div>
+        </div>
+        <span class="conn-sts cs-off">+ Connect</span>
+      </div>
+      <div class="conn-item" style="border:1px solid rgba(107,122,153,0.15);">
+        <div class="conn-left">
+          <span class="conn-ico">🔥</span>
+          <div class="conn-details">
+            <div class="conn-name">Free Fire</div>
+            <div class="conn-username" style="color:var(--muted);">Not connected</div>
+          </div>
+        </div>
+        <span class="conn-sts cs-off">+ Connect</span>
+      </div>
+      <div class="conn-item" style="border:1px solid rgba(107,122,153,0.15);">
+        <div class="conn-left">
+          <span class="conn-ico">🧱</span>
+          <div class="conn-details">
+            <div class="conn-name">Roblox</div>
+            <div class="conn-username" style="color:var(--muted);">Not connected</div>
+          </div>
+        </div>
+        <span class="conn-sts cs-off">+ Connect</span>
+      </div>
+    </div>
+    <div class="page-spacer"></div>
+  </div>
+
+  <!-- ████████ DM PAGE ████████ -->
+  <div class="page" id="page-dms">
+    <!-- List view -->
+    <div class="dm-list-view" id="dm-list-view">
+      <div class="dm-search-bar">🔍 &nbsp;Search messages…</div>
+      <div class="dm-tabs-row">
+        <button class="dm-tab active">DMs</button>
+        <button class="dm-tab">Groups</button>
+        <button class="dm-tab">Teams</button>
+      </div>
+      <!-- Bug AI Chatbot -->
+      <div class="dm-entry" onclick="toggleBug()" style="background:rgba(0,180,216,0.05);border-left:3px solid #00b4d8;">
+        <div class="dm-av" style="background:linear-gradient(135deg,#00b4d8,#0077b6);">🐛<span class="dm-pip" style="background:var(--cyan);"></span></div>
+        <div class="dm-info"><div class="dm-name" style="color:#00d4ff;">Bug &nbsp;<span style="font-size:9px;background:rgba(0,212,255,0.15);border:1px solid rgba(0,212,255,0.3);border-radius:4px;padding:1px 5px;font-family:'JetBrains Mono',monospace;">AI</span></div><div class="dm-preview">Hey! I'm Bug 🐛 Ask me anything about The Lobby!</div></div>
+        <div class="dm-meta"><div class="dm-time">Now</div></div>
+      </div>
+      <div class="dm-entry unread" onclick="openChat('NovaPulse','⚡','0d2137','0a3d5c',true)">
+        <div class="dm-av" style="background:linear-gradient(135deg,#0d2137,#0a3d5c);">⚡<span class="dm-pip"></span></div>
+        <div class="dm-info"><div class="dm-name">NovaPulse</div><div class="dm-preview">bro that ceiling shot tho 😭</div></div>
+        <div class="dm-meta"><div class="dm-time">2m</div><span class="dm-unread-badge">2</span></div>
+      </div>
+      <div class="dm-entry unread" onclick="openChat('TidalWave','🌊','0d1f37','1a3a5c',true)">
+        <div class="dm-av" style="background:linear-gradient(135deg,#0d1f37,#1a3a5c);">🌊<span class="dm-pip"></span></div>
+        <div class="dm-info"><div class="dm-name">TidalWave</div><div class="dm-preview">gg wp, rematch?</div></div>
+        <div class="dm-meta"><div class="dm-time">14m</div><span class="dm-unread-badge">1</span></div>
+      </div>
+      <div class="dm-entry" onclick="openChat('VoidStriker','🔮','1b0d37','3b1f6e',false)">
+        <div class="dm-av" style="background:linear-gradient(135deg,#1b0d37,#3b1f6e);">🔮</div>
+        <div class="dm-info"><div class="dm-name">VoidStriker</div><div class="dm-preview">you're scrimming tomorrow?</div></div>
+        <div class="dm-meta"><div class="dm-time">1h</div></div>
+      </div>
+      <div class="dm-entry" onclick="openChat('CrimsonFox','🔴','1a0010','3d001a',false)">
+        <div class="dm-av" style="background:linear-gradient(135deg,#1a0010,#3d001a);">🔴</div>
+        <div class="dm-info"><div class="dm-name">CrimsonFox</div><div class="dm-preview">join my custom lobby</div></div>
+        <div class="dm-meta"><div class="dm-time">3h</div></div>
+      </div>
+      <div class="dm-entry" onclick="openChat('StormRider','⛈️','0a1040','1a2060',false)">
+        <div class="dm-av" style="background:linear-gradient(135deg,#0a1040,#1a2060);">⛈️</div>
+        <div class="dm-info"><div class="dm-name">StormRider</div><div class="dm-preview">ez game 😂</div></div>
+        <div class="dm-meta"><div class="dm-time">1d</div></div>
+      </div>
+    </div>
+
+    <!-- Chat view (hidden by default) -->
+    <div class="chat-view" id="chat-view-panel">
+      <div class="chat-hdr">
+        <span class="chat-back" onclick="closeChat()">←</span>
+        <div class="chat-av" id="cv-av">⚡</div>
+        <div><div class="chat-name" id="cv-name">NovaPulse</div><div class="chat-status">● Online</div></div>
+        <div class="chat-acts">
+          <button class="chat-add-btn" id="chatAddBtn" onclick="openFriendLink(document.getElementById('cv-name').textContent,'#ZA-00382',document.getElementById('cv-av').textContent,document.getElementById('cv-av').style.background)">🔗 Add</button>
+          <div class="chat-ico-btn">📞</div><div class="chat-ico-btn">⋯</div>
+        </div>
+      </div>
+      <div class="chat-msgs" id="cv-msgs">
+        <div class="msg-grp">
+          <div class="msg-av2" id="cv-them-av" style="background:linear-gradient(135deg,#0d2137,#0a3d5c);">⚡</div>
+          <div class="bubbles">
+            <div class="bubble b-them">yo congrats on winning S4!! that was insane 🔥</div>
+            <div class="bubble b-them">how'd you hit that headshot through smoke?</div>
+            <div class="msg-ts">2:14 PM</div>
+          </div>
+        </div>
+        <div class="msg-grp mine">
+          <div class="msg-av2" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div>
+          <div class="bubbles">
+            <div class="bubble b-me">thanks man!! pure instinct lol 😭</div>
+            <div class="msg-ts">2:16 PM</div>
+          </div>
+        </div>
+        <div class="msg-grp">
+          <div class="msg-av2" id="cv-them-av2" style="background:linear-gradient(135deg,#0d2137,#0a3d5c);">⚡</div>
+          <div class="bubbles">
+            <div class="bubble b-them">bro that ceiling shot tho 😭 in a tournament match!</div>
+            <div class="msg-ts">2:18 PM</div>
+          </div>
+        </div>
+        <div class="msg-grp mine">
+          <div class="msg-av2" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div>
+          <div class="bubbles">
+            <div class="bubble b-me">practiced that for weeks fr</div>
+            <div class="bubble b-me">wanna scrim tomorrow? building squad for S5 🔥</div>
+            <div class="msg-ts">2:19 PM</div>
+          </div>
+        </div>
+        <div class="msg-grp">
+          <div class="msg-av2" id="cv-them-av3" style="background:linear-gradient(135deg,#0d2137,#0a3d5c);">⚡</div>
+          <div class="bubbles">
+            <div class="bubble b-them">100% in. what time?</div>
+            <div class="msg-ts">2:21 PM</div>
+          </div>
+        </div>
+      </div>
+      <!-- Add-Me quick share strip -->
+      <div class="add-me-quick" id="addMeQuick">
+        <span style="font-size:11px;color:var(--muted);flex-shrink:0;line-height:2;">Share tag:</span>
+        <div class="amq-chip" onclick="sendTagCard('🎮','Steam','steamcommunity.com/id/shadowace_za','shadowace_za')">🎮 Steam</div>
+        <div class="amq-chip" onclick="sendTagCard('🟣','Riot','riotclient://friend/add/ShadowAce%23ZA1','ShadowAce#ZA1')">🟣 Riot</div>
+        <div class="amq-chip" onclick="sendTagCard('▶️','Epic','com.epicgames.launcher://apps/friends?add=ShadowAce_ZA','ShadowAce_ZA')">▶️ Epic</div>
+        <div class="amq-chip" onclick="sendTagCard('💥','CoD','callofduty://add/ShadowAce_COD','ShadowAce_COD')">💥 CoD</div>
+        <div class="amq-chip" onclick="sendTagCard('🔥','Free Fire','freefire://add/FF_ShadowAce','FF_ShadowAce')">🔥 Free Fire</div>
+      </div>
+      <!-- Sticker panel -->
+      <div class="sticker-panel" id="stickerPanel">
+        <div class="sticker-tabs">
+          <button class="stk-tab active" onclick="switchStickerTab(this,'gaming')">🎮 Gaming</button>
+          <button class="stk-tab" onclick="switchStickerTab(this,'hype')">🔥 Hype</button>
+          <button class="stk-tab" onclick="switchStickerTab(this,'feels')">😭 Feels</button>
+          <button class="stk-tab" onclick="switchStickerTab(this,'wins')">🏆 Wins</button>
+          <button class="stk-tab" onclick="switchStickerTab(this,'trash')">💀 Trash Talk</button>
+        </div>
+        <div class="sticker-grid" id="stickerGrid"></div>
+      </div>
+      <div class="chat-input-bar">
+        <div class="chat-ico-btn" onclick="toggleStickers()" title="Stickers" style="flex-shrink:0;">🎭</div>
+        <input class="chat-input" placeholder="Type a message…" id="chat-input-field" onkeydown="handleKey(event)">
+        <div class="chat-ico-btn" style="font-size:18px;flex-shrink:0;">😊</div>
+        <button class="send-btn" onclick="sendMsg()">➤</button>
+      </div>
+    </div>
+    <div class="page-spacer"></div>
+  </div>
+
+  <!-- ████████ HIGHLIGHTS PAGE ████████ -->
+  <div class="page" id="page-highlights">
+    <div class="section-pad" style="padding-bottom:10px;">
+      <div class="sec-label">// Highlights Hub</div>
+      <div class="sec-title">Trending Clips</div>
+    </div>
+    <div class="filter-row">
+      <button class="fchip active">Trending</button>
+      <button class="fchip">Tournament</button>
+      <button class="fchip">MVP Plays</button>
+      <button class="fchip">Fails</button>
+      <button class="fchip">Valorant</button>
+      <button class="fchip">Apex</button>
+    </div>
+
+    <!-- Featured -->
+    <div class="hl-featured">
+      <div class="hl-thumb-big" style="background:linear-gradient(135deg,#0f0a20,#2a1060);">🎮
+        <div class="hl-play-ov"><div class="hl-play-btn">▶</div></div>
+      </div>
+      <div class="hl-info-pad">
+        <div class="hl-game-lbl">Valorant · Tournament Clip</div>
+        <div class="hl-title">ShadowAce drops 42-kill game to clutch Series 4 final — crowd goes insane</div>
+        <div class="hl-stats"><span>❤️ 14.2K</span><span>💬 892</span><span>↗️ 3.1K</span><span>👁️ 287K</span></div>
+      </div>
+    </div>
+
+    <!-- Grid -->
+    <div class="section-header" style="margin-top:16px;">
+      <div><div class="sec-label">// More Clips</div></div>
+      <span class="see-all">View all →</span>
+    </div>
+    <div class="hl-grid">
+      <div class="hl-card-sm">
+        <div class="hl-thumb-sm" style="background:linear-gradient(135deg,#0a1a10,#0a2d1a);">⚽<div class="hl-play-sm"><div class="hl-play-sm-btn">▶</div></div></div>
+        <div class="hl-info-sm"><div class="hl-game-sm">EA FC 25</div><div class="hl-title-sm">Bicycle kick to win the cup 😤</div><div class="hl-meta-sm">❤️ 4.8K · 👁️ 92K</div></div>
+      </div>
+      <div class="hl-card-sm">
+        <div class="hl-thumb-sm" style="background:linear-gradient(135deg,#001a1a,#003d3d);">🏎️<div class="hl-play-sm"><div class="hl-play-sm-btn">▶</div></div></div>
+        <div class="hl-info-sm"><div class="hl-game-sm">Rocket League</div><div class="hl-title-sm">Ceiling shot redirect — impossible angle</div><div class="hl-meta-sm">❤️ 7.2K · 👁️ 148K</div></div>
+      </div>
+      <div class="hl-card-sm">
+        <div class="hl-thumb-sm" style="background:linear-gradient(135deg,#0a0a1a,#0a102d);">🏹<div class="hl-play-sm"><div class="hl-play-sm-btn">▶</div></div></div>
+        <div class="hl-info-sm"><div class="hl-game-sm">Apex Legends</div><div class="hl-title-sm">1v3 squad wipe in final ring to WIN</div><div class="hl-meta-sm">❤️ 9.1K · 👁️ 203K</div></div>
+      </div>
+      <div class="hl-card-sm">
+        <div class="hl-thumb-sm" style="background:linear-gradient(135deg,#1a0010,#3d001a);">🔴<div class="hl-play-sm"><div class="hl-play-sm-btn">▶</div></div></div>
+        <div class="hl-info-sm"><div class="hl-game-sm">Warzone</div><div class="hl-title-sm">Solo 1v4 sniper only — absolute madness</div><div class="hl-meta-sm">❤️ 5.4K · 👁️ 119K</div></div>
+      </div>
+    </div>
+
+    <!-- Featured Creators -->
+    <div class="section-header" style="margin-top:16px;">
+      <div><div class="sec-label">// Creators</div><div class="sec-title" style="font-size:18px;">Top Creators</div></div>
+    </div>
+    <div class="row-scroll">
+      <div class="creator-card" onclick="showPage('profile')"><div class="cr-av" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div><div class="cr-name">ShadowAce</div><div class="cr-views">287K views</div></div>
+      <div class="creator-card"><div class="cr-av" style="background:linear-gradient(135deg,#0d2137,#0a3d5c);">⚡</div><div class="cr-name">NovaPulse</div><div class="cr-views">201K views</div></div>
+      <div class="creator-card"><div class="cr-av" style="background:linear-gradient(135deg,#1a0010,#3d001a);">🔴</div><div class="cr-name">CrimsonFox</div><div class="cr-views">174K views</div></div>
+      <div class="creator-card"><div class="cr-av" style="background:linear-gradient(135deg,#0d1f37,#1a3a5c);">🌊</div><div class="cr-name">TidalWave</div><div class="cr-views">98K views</div></div>
+    </div>
+    <div class="page-spacer"></div>
+  </div>
+
+  <!-- ████████ COMMUNITIES PAGE ████████ -->
+  <div class="page" id="page-communities">
+    <div class="section-pad" style="padding-bottom:10px;">
+      <div class="sec-label">// Find Your Tribe</div>
+      <div class="sec-title">Communities</div>
+    </div>
+    <div class="filter-row">
+      <button class="fchip active">All</button>
+      <button class="fchip">Joined</button>
+      <button class="fchip">Trending</button>
+      <button class="fchip">FPS</button>
+      <button class="fchip">Sports</button>
+      <button class="fchip">Battle Royale</button>
+    </div>
+    <div class="gap-cards" style="padding-top:0;">
+      <div class="comm-card"><div class="comm-banner" style="background:linear-gradient(135deg,#0f0a20,#2a1060);">🔫</div><div class="comm-body"><div class="comm-name">SA Valorant Pro</div><div class="comm-game">Valorant · Esports</div><div class="comm-stats"><div><strong>18.2K</strong>Members</div><div><strong>342</strong>Online</div><div><strong>24</strong>Events</div></div>
+        <div class="comm-members-strip">
+          <div class="cm-member" onclick="openFriendLink('ShadowAce','#ZA-00147','🦊','linear-gradient(135deg,#1a1040,#2d1b69)')"><div class="cm-av" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div><div class="cm-name">ShadowAce</div></div>
+          <div class="cm-member" onclick="openFriendLink('NovaPulse','#ZA-00382','⚡','linear-gradient(135deg,#0d2137,#0a3d5c)')"><div class="cm-av" style="background:linear-gradient(135deg,#0d2137,#0a3d5c);">⚡</div><div class="cm-name">NovaPulse</div></div>
+          <div class="cm-member" onclick="openFriendLink('VoidStriker','#ZA-00091','🔮','linear-gradient(135deg,#1b0d37,#3b1f6e)')"><div class="cm-av" style="background:linear-gradient(135deg,#1b0d37,#3b1f6e);">🔮</div><div class="cm-name">VoidStriker</div></div>
+          <div class="cm-member" onclick="openFriendLink('TidalWave','#ZA-00554','🌊','linear-gradient(135deg,#0d1f37,#1a3a5c)')"><div class="cm-av" style="background:linear-gradient(135deg,#0d1f37,#1a3a5c);">🌊</div><div class="cm-name">TidalWave</div></div>
+          <div class="cm-member" onclick="openFriendLink('CrimsonFox','#ZA-00223','🔴','linear-gradient(135deg,#1a0010,#3d001a)')"><div class="cm-av" style="background:linear-gradient(135deg,#1a0010,#3d001a);">🔴</div><div class="cm-name">CrimsonFox</div></div>
+          <div class="cm-member" style="opacity:0.5;"><div class="cm-av" style="background:var(--navy-4);font-size:13px;">+337</div><div class="cm-name">More</div></div>
+        </div>
+        <button class="btn-join-c joined">✓ Joined</button></div></div>
+      <div class="comm-card"><div class="comm-banner" style="background:linear-gradient(135deg,#0a1a10,#0a3d1a);">⚽</div><div class="comm-body"><div class="comm-name">FC Football Hub</div><div class="comm-game">EA FC 25 · Sports</div><div class="comm-stats"><div><strong>9.7K</strong>Members</div><div><strong>188</strong>Online</div><div><strong>11</strong>Events</div></div><button class="btn-join-c">Join Community</button></div></div>
+      <div class="comm-card"><div class="comm-banner" style="background:linear-gradient(135deg,#1a100a,#3d1a0a);">🚀</div><div class="comm-body"><div class="comm-name">Apex Predators ZA</div><div class="comm-game">Apex Legends · Battle Royale</div><div class="comm-stats"><div><strong>12.4K</strong>Members</div><div><strong>276</strong>Online</div><div><strong>7</strong>Events</div></div><button class="btn-join-c">Join Community</button></div></div>
+      <div class="comm-card"><div class="comm-banner" style="background:linear-gradient(135deg,#0a0a1a,#1a1060);">⚔️</div><div class="comm-body"><div class="comm-name">LoL Africa</div><div class="comm-game">League of Legends · MOBA</div><div class="comm-stats"><div><strong>7.1K</strong>Members</div><div><strong>94</strong>Online</div><div><strong>5</strong>Events</div></div><button class="btn-join-c">Join Community</button></div></div>
+      <div class="comm-card"><div class="comm-banner" style="background:linear-gradient(135deg,#001a1a,#003d3d);">🏎️</div><div class="comm-body"><div class="comm-name">Rocket League SA</div><div class="comm-game">Rocket League · Sports</div><div class="comm-stats"><div><strong>5.5K</strong>Members</div><div><strong>122</strong>Online</div><div><strong>9</strong>Events</div></div><button class="btn-join-c joined">✓ Joined</button></div></div>
+      <div class="comm-card"><div class="comm-banner" style="background:linear-gradient(135deg,#0a1a0a,#1a3d1a);">🏆</div><div class="comm-body"><div class="comm-name">The Lobby Esports</div><div class="comm-game">Multi-Game · Official</div><div class="comm-stats"><div><strong>31K</strong>Members</div><div><strong>847</strong>Online</div><div><strong>42</strong>Events</div></div><button class="btn-join-c">Join Community</button></div></div>
+      <div class="comm-card"><div class="comm-banner" style="background:linear-gradient(135deg,#1a0010,#3d0020);">💥</div><div class="comm-body"><div class="comm-name">CoD Africa Squad</div><div class="comm-game">Call of Duty · FPS</div><div class="comm-stats"><div><strong>14.3K</strong>Members</div><div><strong>319</strong>Online</div><div><strong>8</strong>Events</div></div><button class="btn-join-c">Join Community</button></div></div>
+      <div class="comm-card"><div class="comm-banner" style="background:linear-gradient(135deg,#1a0a00,#3d1800);">🔥</div><div class="comm-body"><div class="comm-name">Free Fire ZA</div><div class="comm-game">Free Fire · Mobile BR</div><div class="comm-stats"><div><strong>22.1K</strong>Members</div><div><strong>548</strong>Online</div><div><strong>15</strong>Events</div></div><button class="btn-join-c">Join Community</button></div></div>
+      <div class="comm-card"><div class="comm-banner" style="background:linear-gradient(135deg,#0a1a0a,#183d0a);">🧱</div><div class="comm-body"><div class="comm-name">Roblox Builders ZA</div><div class="comm-game">Roblox · Casual</div><div class="comm-stats"><div><strong>6.8K</strong>Members</div><div><strong>201</strong>Online</div><div><strong>4</strong>Events</div></div><button class="btn-join-c">Join Community</button></div></div>
+    </div>
+    <div class="page-spacer"></div>
+  </div>
+
+  <!-- ████████ GAMES PAGE ████████ -->
+  <div class="page" id="page-games">
+    <div class="section-pad" style="padding-bottom:10px;">
+      <div class="sec-label">// All Supported Games</div>
+      <div class="sec-title">Game Categories</div>
+      <p class="muted" style="font-size:12px;margin-top:4px;">Find tournaments, communities &amp; players for your game.</p>
+    </div>
+    <div class="filter-row">
+      <button class="fchip active">All</button>
+      <button class="fchip">FPS</button>
+      <button class="fchip">Battle Royale</button>
+      <button class="fchip">Sports</button>
+      <button class="fchip">MOBA</button>
+      <button class="fchip">Mobile</button>
+      <button class="fchip">Casual</button>
+    </div>
+    <div class="games-grid">
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#0f0a2a,#2a1060);">🔫</div><div class="gcat-name">Valorant</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#0d1520,#1a2a40);">🎯</div><div class="gcat-name">CS2</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#1a0010,#3d002a);">💥</div><div class="gcat-name">Call of Duty</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#1a0800,#3d1a00);">🔥</div><div class="gcat-name">Free Fire</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#1a100a,#3d1a0a);">🚀</div><div class="gcat-name">Apex Legends</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#0a1a10,#0a3d1a);">⚽</div><div class="gcat-name">EA FC 25</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#0a0a1a,#1a1060);">⚔️</div><div class="gcat-name">League of Legends</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#001a1a,#003d3d);">🏎️</div><div class="gcat-name">Rocket League</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#1a0010,#3d001a);">🔴</div><div class="gcat-name">Warzone</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#0a1a0a,#1a3d0a);">🧱</div><div class="gcat-name">Roblox</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#0a1a10,#1a3d1a);">⛏️</div><div class="gcat-name">Minecraft</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#1a1000,#3d2a00);">🏗️</div><div class="gcat-name">Fortnite</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#0a0a1a,#0a0a3d);">🏀</div><div class="gcat-name">NBA 2K</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#1a0a00,#3d1500);">🐉</div><div class="gcat-name">PUBG Mobile</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#001a0a,#003d20);">🌿</div><div class="gcat-name">Clash Royale</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#1a001a,#3d003d);">🃏</div><div class="gcat-name">Hearthstone</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#00101a,#00253d);">🔱</div><div class="gcat-name">Dota 2</div></div>
+      <div class="game-cat-card"><div class="gcat-thumb" style="background:linear-gradient(135deg,#1a0a1a,#3d1a3d);">🤺</div><div class="gcat-name">Mortal Kombat</div></div>
+    </div>
+    <div class="page-spacer"></div>
+  </div>
+
+</div><!-- end scroll-area -->
+
+<!-- ══════════════════════════════════════
+     BOTTOM NAV (icons + labels)
+══════════════════════════════════════ -->
+<nav class="bottom-nav">
+  <div class="bn-item active" data-page="home">
+    <span class="bn-icon">🏠</span>
+    <span class="bn-label">Home</span>
+    <div class="bn-indicator"></div>
+  </div>
+  <div class="bn-item" data-page="tournaments">
+    <span class="bn-icon">🏆</span>
+    <span class="bn-label">Compete</span>
+    <div class="bn-indicator"></div>
+  </div>
+  <div class="bn-item" data-page="games">
+    <span class="bn-icon">🎮</span>
+    <span class="bn-label">Games</span>
+    <div class="bn-indicator"></div>
+  </div>
+  <div class="bn-item" data-page="highlights">
+    <span class="bn-icon">🎥</span>
+    <span class="bn-label">Clips</span>
+    <div class="bn-indicator"></div>
+  </div>
+  <div class="bn-item" data-page="communities">
+    <span class="bn-icon">👥</span>
+    <span class="bn-label">Clubs</span>
+    <div class="bn-indicator"></div>
+  </div>
+  <div class="bn-item" data-page="dms">
+    <span class="bn-icon">💬</span>
+    <span class="bn-label">Messages</span>
+    <span class="bn-pip"></span>
+    <div class="bn-indicator"></div>
+  </div>
+  <div class="bn-item" data-page="profile">
+    <span class="bn-icon">👤</span>
+    <span class="bn-label">Profile</span>
+    <div class="bn-indicator"></div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════
+     FRIEND LINK MODAL (bottom sheet)
+══════════════════════════════════════ -->
+<div class="fl-overlay" id="flOverlay" onclick="if(event.target===this)closeFriendLink()">
+  <div class="fl-sheet" id="flSheet">
+    <div class="fl-handle"></div>
+    <div class="fl-hdr">
+      <div class="fl-hdr-av" id="fl-av" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div>
+      <div>
+        <div class="fl-hdr-name" id="fl-name">ShadowAce</div>
+        <div class="fl-hdr-tag" id="fl-tag">#ZA-00147</div>
+      </div>
+      <div class="fl-close" onclick="closeFriendLink()">✕</div>
+    </div>
+    <div class="fl-title">// Add In-Game — Choose Platform</div>
+    <div class="fl-list" id="fl-list">
+      <!-- Populated by JS based on player data -->
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════
+     FRIEND LINK OVERLAY
+══════════════════════════════════════ -->
+<div class="fl-overlay" id="flOverlay" onclick="if(event.target===this)closeFriendLink()">
+  <div class="fl-sheet">
+    <div class="fl-header">
+      <div class="fl-av" id="fl-av">🦊</div>
+      <div class="fl-meta">
+        <div class="fl-name" id="fl-name">ShadowAce</div>
+        <div class="fl-tag" id="fl-tag">#ZA-00147</div>
+      </div>
+      <div class="fl-close" onclick="closeFriendLink()">✕</div>
+    </div>
+    <div class="fl-desc">Tap <strong>Add</strong> to launch the game client and send a friend request, or <strong>Copy</strong> to grab the username and add manually.</div>
+    <div class="fl-list" id="fl-list"></div>
+    <div class="fl-share-row">
+      <button class="fl-share-btn" onclick="shareProfileLink()">↗️ Share Profile Link</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════
+     BUG CHATBOT FAB + WINDOW
+══════════════════════════════════════ -->
+<div class="bug-fab" id="bugFab" onclick="toggleBug()">
+  🐛<span class="bug-pip"></span>
+</div>
+<div class="bug-window" id="bugWindow">
+  <div class="bug-hdr">
+    <div class="bug-hdr-av">🐛</div>
+    <div>
+      <div class="bug-hdr-name">Bug</div>
+      <div class="bug-hdr-status">● AI Assistant · Always Online</div>
+    </div>
+    <div class="bug-hdr-close" onclick="toggleBug()">✕</div>
+  </div>
+  <div class="bug-msgs" id="bugMsgs">
+    <div class="bug-msg">
+      <div class="bug-av-sm">🐛</div>
+      <div class="bug-bubble bug-b-bot">Yo! I'm <strong>Bug</strong> 🐛 — your The Lobby AI assistant. Ask me anything about tournaments, ranks, games, or your stats!</div>
+    </div>
+    <div class="bug-msg">
+      <div class="bug-av-sm">🐛</div>
+      <div class="bug-bubble bug-b-bot">What can I help you with today? 👇</div>
+    </div>
+  </div>
+  <div class="bug-suggestions" id="bugSugs">
+    <span class="bug-sug" onclick="bugQuickAsk(this)">How do I join a tournament?</span>
+    <span class="bug-sug" onclick="bugQuickAsk(this)">What's my rank?</span>
+    <span class="bug-sug" onclick="bugQuickAsk(this)">Best games to try?</span>
+    <span class="bug-sug" onclick="bugQuickAsk(this)">How do prize pools work?</span>
+    <span class="bug-sug" onclick="bugQuickAsk(this)">Find me a team</span>
+  </div>
+  <div class="bug-input-bar">
+    <input class="bug-input" id="bugInput" placeholder="Ask Bug anything…" onkeydown="if(event.key==='Enter')bugSend()">
+    <div class="bug-send" onclick="bugSend()">➤</div>
+  </div>
+</div>
+
+<script>
+/* ── PAGE NAVIGATION ── */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.bn-item').forEach(n => n.classList.remove('active'));
+  const pg = document.getElementById('page-' + id);
+  if (pg) pg.classList.add('active');
+  const ni = document.querySelector(`.bn-item[data-page="${id}"]`);
+  if (ni) ni.classList.add('active');
+  document.getElementById('scrollArea').scrollTop = 0;
+  // DM: always show list view when navigating to dms
+  if (id === 'dms') closeChat();
+}
+
+document.querySelectorAll('.bn-item[data-page]').forEach(item => {
+  item.addEventListener('click', () => showPage(item.dataset.page));
+});
+
+/* ── AUTH ── */
+function closeAuth() {
+  document.getElementById('authOverlay').style.display = 'none';
+}
+function googleSignIn() {
+  const sheet = document.querySelector('.auth-sheet');
+  sheet.innerHTML = `
+    <div style="text-align:center;padding:20px 0;">
+      <div style="font-size:40px;margin-bottom:16px;">✅</div>
+      <div style="font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;margin-bottom:8px;">Welcome to The Lobby!</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:24px;">You're signed in as <span style="color:var(--cyan);">ShadowAce</span></p>
+      <button onclick="closeAuth()" style="padding:12px 32px;border-radius:8px;background:var(--violet);color:#fff;font-size:14px;font-weight:700;font-family:'Rajdhani',sans-serif;letter-spacing:1px;box-shadow:0 0 20px rgba(124,58,237,0.4);">ENTER THE LOBBY ⚡</button>
+    </div>`;
+}
+
+/* ── FILTER CHIPS ── */
+document.querySelectorAll('.filter-row').forEach(row => {
+  row.querySelectorAll('.fchip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      row.querySelectorAll('.fchip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+});
+
+/* ── PROFILE TABS ── */
+document.querySelectorAll('.ptab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.ptab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    ['posts','stats','trophies','accounts'].forEach(t => {
+      document.getElementById('tab-'+t).style.display = t === tab ? 'flex' : 'none';
+    });
+  });
+});
+
+/* ── LIKE BUTTONS ── */
+document.querySelectorAll('.like-btn').forEach(btn => {
+  btn.addEventListener('click', function() { this.classList.toggle('liked'); });
+});
+
+/* ── JOIN BUTTONS ── */
+document.querySelectorAll('.btn-join').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const orig = this.textContent;
+    this.textContent = '✓ JOINED';
+    this.classList.add('ok');
+    setTimeout(() => { this.textContent = orig; this.classList.remove('ok'); }, 2500);
+  });
+});
+
+/* ── COMMUNITY JOIN ── */
+document.querySelectorAll('.btn-join-c:not(.joined)').forEach(btn => {
+  btn.addEventListener('click', function() {
+    this.textContent = '✓ Joined';
+    this.classList.add('joined');
+  });
+});
+
+/* ── DM CHAT ── */
+let currentChat = null;
+function openChat(name, emoji, c1, c2, online) {
+  currentChat = {name, emoji, c1, c2};
+  document.getElementById('cv-name').textContent = name;
+  document.getElementById('cv-av').textContent = emoji;
+  document.getElementById('cv-av').style.background = `linear-gradient(135deg,#${c1},#${c2})`;
+  ['cv-them-av','cv-them-av2','cv-them-av3'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = emoji; el.style.background = `linear-gradient(135deg,#${c1},#${c2})`; }
+  });
+  document.getElementById('dm-list-view').style.display = 'none';
+  const cv = document.getElementById('chat-view-panel');
+  cv.classList.add('open');
+  cv.style.height = `calc(100vh - 56px - var(--bottom-nav))`;
+  document.getElementById('cv-msgs').scrollTop = 99999;
+}
+function closeChat() {
+  document.getElementById('dm-list-view').style.display = 'flex';
+  document.getElementById('chat-view-panel').classList.remove('open');
+}
+function sendMsg() {
+  const input = document.getElementById('chat-input-field');
+  const text = input.value.trim();
+  if (!text) return;
+  const msgs = document.getElementById('cv-msgs');
+  const div = document.createElement('div');
+  div.className = 'msg-grp mine';
+  div.innerHTML = `<div class="msg-av2" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div><div class="bubbles"><div class="bubble b-me">${text}</div><div class="msg-ts">Just now</div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  input.value = '';
+  const replies = ['fr tho 🔥','lets gooo 💪','gg','when we scrimming?','drop the lobby link','say less bro'];
+  setTimeout(() => {
+    const reply = document.createElement('div');
+    reply.className = 'msg-grp';
+    reply.innerHTML = `<div class="msg-av2" style="background:linear-gradient(135deg,#${currentChat?.c1||'0d2137'},#${currentChat?.c2||'0a3d5c'});">${currentChat?.emoji||'⚡'}</div><div class="bubbles"><div class="bubble b-them">${replies[Math.floor(Math.random()*replies.length)]}</div><div class="msg-ts">Just now</div></div>`;
+    msgs.appendChild(reply);
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 900 + Math.random()*600);
+}
+function handleKey(e) { if (e.key === 'Enter') sendMsg(); }
+
+/* ── DM TABS ── */
+document.querySelectorAll('.dm-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.dm-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+/* ══════════════════════
+   BUG CHATBOT
+══════════════════════ */
+let bugOpen = false;
+function toggleBug() {
+  bugOpen = !bugOpen;
+  document.getElementById('bugWindow').classList.toggle('open', bugOpen);
+  if (bugOpen) document.getElementById('bugInput').focus();
+}
+
+const bugResponses = {
+  tournament: "To join a tournament, tap the 🏆 Compete tab → pick any Open or Live tourney → hit JOIN and pay the entry fee. Prize pools are paid out automatically after results are verified! 🎯",
+  rank: "You're currently at 🔥 Grandmaster with 28,400 XP! You're 21,600 XP away from Legend. Keep grinding those ranked matches 💪",
+  game: "Based on your stats I'd recommend trying CS2 (you're already Elite!) and Apex Legends — your 3.4 KDA there is insane. Also check out Free Fire if you want mobile action 📱",
+  prize: "Prize pools work like this: players pay entry fees → The Lobby holds all funds securely → after the tournament, winnings are distributed automatically to winners' wallets. Anti-fraud verification is built in 🔒",
+  team: "On it! I can see 3 Diamond+ players currently LFT in your region who play Valorant. Check out TidalWave (#ZA-00554) — 87% win rate and they're looking for a duelist! 👀",
+  hello: "Hey! 👋 I'm Bug, your The Lobby AI assistant. I can help with tournaments, stats, finding teams, or anything else on the platform! What do you need? 🐛",
+  default: "Great question! I'm still learning some details about that, but you can find more info in the Help section or ask the community in your game's club channel. Anything else I can help with? 🐛"
+};
+
+function bugSend() {
+  const input = document.getElementById('bugInput');
+  const text = input.value.trim();
+  if (!text) return;
+  addBugMsg(text, true);
+  input.value = '';
+  showBugTyping();
+  setTimeout(() => {
+    hideBugTyping();
+    const lower = text.toLowerCase();
+    let reply = bugResponses.default;
+    if (lower.includes('tournament') || lower.includes('join')) reply = bugResponses.tournament;
+    else if (lower.includes('rank') || lower.includes('level') || lower.includes('xp')) reply = bugResponses.rank;
+    else if (lower.includes('game') || lower.includes('play') || lower.includes('try')) reply = bugResponses.game;
+    else if (lower.includes('prize') || lower.includes('money') || lower.includes('pool') || lower.includes('win')) reply = bugResponses.prize;
+    else if (lower.includes('team') || lower.includes('squad') || lower.includes('player') || lower.includes('find')) reply = bugResponses.team;
+    else if (lower.includes('hi') || lower.includes('hello') || lower.includes('hey') || lower.includes('yo')) reply = bugResponses.hello;
+    addBugMsg(reply, false);
+  }, 1000 + Math.random()*500);
+}
+
+function bugQuickAsk(el) {
+  document.getElementById('bugInput').value = el.textContent;
+  bugSend();
+}
+
+function addBugMsg(text, isMe) {
+  const msgs = document.getElementById('bugMsgs');
+  const d = document.createElement('div');
+  d.className = `bug-msg${isMe?' mine':''}`;
+  d.innerHTML = isMe
+    ? `<div class="bug-av-sm" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div><div class="bug-bubble bug-b-me">${text}</div>`
+    : `<div class="bug-av-sm">🐛</div><div class="bug-bubble bug-b-bot">${text}</div>`;
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+let typingEl = null;
+function showBugTyping() {
+  const msgs = document.getElementById('bugMsgs');
+  typingEl = document.createElement('div');
+  typingEl.className = 'bug-msg';
+  typingEl.innerHTML = `<div class="bug-av-sm">🐛</div><div class="bug-typing"><div class="bug-dot"></div><div class="bug-dot"></div><div class="bug-dot"></div></div>`;
+  msgs.appendChild(typingEl);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function hideBugTyping() { if (typingEl) { typingEl.remove(); typingEl = null; } }
+
+/* ══════════════════════
+   FRIEND LINK SYSTEM
+══════════════════════ */
+
+// Platform data per player — in production this would come from the backend
+const playerPlatforms = {
+  'ShadowAce': [
+    {ico:'🎮', name:'Steam',      user:'shadowace_za',   link:'steam://friends/add/shadowace_za',                    color:'#1b2838', note:'Opens Steam client'},
+    {ico:'🟣', name:'Riot / Valorant', user:'ShadowAce#ZA1', link:'riotclient://friend/add/ShadowAce%23ZA1',        color:'#d13639', note:'Opens Riot client'},
+    {ico:'▶️', name:'Epic / Fortnite', user:'ShadowAce_ZA',  link:'com.epicgames.launcher://apps/friends?add=ShadowAce_ZA', color:'#2f2f2f', note:'Opens Epic launcher'},
+  ],
+  'NovaPulse': [
+    {ico:'🚀', name:'Apex / EA',  user:'NovaPulse_EA',   link:'origin://friends/add/NovaPulse_EA',                   color:'#f56c2d', note:'Opens EA app'},
+    {ico:'🏗️', name:'Fortnite',  user:'NovaPulse_ZA',   link:'com.epicgames.launcher://apps/friends?add=NovaPulse_ZA', color:'#2f2f2f', note:'Opens Epic launcher'},
+    {ico:'🔥', name:'Free Fire', user:'FF_NovaPulse',    link:'freefire://add/FF_NovaPulse',                         color:'#ff6600', note:'Opens Free Fire'},
+  ],
+  'VoidStriker': [
+    {ico:'⚔️', name:'League / Riot', user:'VoidStriker#ZA2', link:'riotclient://friend/add/VoidStriker%23ZA2',      color:'#c89b3c', note:'Opens Riot client'},
+    {ico:'🎮', name:'Steam',      user:'void_striker_za', link:'steam://friends/add/void_striker_za',                color:'#1b2838', note:'Opens Steam client'},
+  ],
+  'TidalWave': [
+    {ico:'⚽', name:'EA FC 25',   user:'TidalWave_FC',   link:'origin://friends/add/TidalWave_FC',                   color:'#f56c2d', note:'Opens EA app'},
+    {ico:'💣', name:'Warzone',    user:'TidalWave_WZ',   link:'callofduty://add/TidalWave_WZ',                       color:'#1a3a00', note:'Opens Battle.net'},
+    {ico:'🔵', name:'PlayStation',user:'TidalWave_PSN',  link:'https://psnprofiles.com/TidalWave_PSN',               color:'#003087', note:'PSN profile page'},
+  ],
+  'CrimsonFox': [
+    {ico:'🏎️', name:'Rocket League',user:'CrimsonFox_RL', link:'com.epicgames.launcher://apps/friends?add=CrimsonFox_RL', color:'#2f2f2f', note:'Opens Epic launcher'},
+    {ico:'💥', name:'Call of Duty', user:'CrimsonFox_COD', link:'callofduty://add/CrimsonFox_COD',                   color:'#1a3a00', note:'Opens Battle.net'},
+  ],
+};
+
+function openFriendLink(name, tag, emoji, bg) {
+  const platforms = playerPlatforms[name] || [
+    {ico:'🎮', name:'Steam', user:`${name.toLowerCase()}_za`, link:`steam://friends/add/${name.toLowerCase()}_za`, color:'#1b2838', note:'Opens Steam client'},
+  ];
+  document.getElementById('fl-name').textContent = name;
+  document.getElementById('fl-tag').textContent = tag;
+  const av = document.getElementById('fl-av');
+  av.textContent = emoji;
+  av.style.background = bg;
+
+  const list = document.getElementById('fl-list');
+  list.innerHTML = platforms.map(p => `
+    <div class="fl-platform" style="--accent:${p.color};">
+      <span class="fl-plat-ico">${p.ico}</span>
+      <div class="fl-plat-info">
+        <div class="fl-plat-name">${p.name}</div>
+        <div class="fl-plat-user">${p.user}</div>
+        <div class="fl-plat-note">${p.note}</div>
+      </div>
+      <div class="fl-plat-actions">
+        <button class="fl-copy-btn" onclick="copyTag('${p.user}',this)">📋 Copy</button>
+        <a class="fl-link-btn" href="${p.link}" onclick="handlePlatformLink(event,'${p.link}','${p.user}')">🔗 Add</a>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('flOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeFriendLink() {
+  document.getElementById('flOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function shareProfileLink() {
+  const profileUrl = `https://thelobby.gg/player/ShadowAce`;
+  copyToClipboard(profileUrl);
+  showToast('🔗 Profile link copied! Share it anywhere.');
+  closeFriendLink();
+}
+
+function handlePlatformLink(e, link, username) {
+  // Deep links: try to open the game client. If it fails (web context), copy tag instead
+  showToast(`🔗 Opening ${username} friend request…`);
+  setTimeout(() => {
+    // Fallback copy if deep link doesn't open
+    copyToClipboard(username);
+  }, 1500);
+}
+
+function copyTag(username, btn) {
+  copyToClipboard(username);
+  const orig = btn.textContent;
+  btn.textContent = '✓ Copied!';
+  btn.classList.add('copied');
+  showToast(`📋 Copied: ${username}`);
+  setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 2000);
+}
+
+function copyAndLink(link, username) {
+  copyToClipboard(username);
+  showToast(`📋 Copied tag: ${username}`);
+}
+
+function copyToClipboard(text) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  } else { fallbackCopy(text); }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* Send friend card as a chat message */
+function sendTagCard(ico, game, link, username) {
+  const msgs = document.getElementById('cv-msgs');
+  const div = document.createElement('div');
+  div.className = 'msg-grp mine';
+  div.innerHTML = `
+    <div class="msg-av2" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div>
+    <div class="bubbles">
+      <div class="bubble" style="padding:0;background:transparent;border:none;">
+        <div class="bubble-friend-card">
+          <div class="bfc-header"><span class="bfc-ico">${ico}</span><span class="bfc-game">${game} Tag</span></div>
+          <div class="bfc-user">${username}</div>
+          <a class="bfc-btn" href="${link}" onclick="handlePlatformLink(event,'${link}','${username}')">🔗 Add In-Game</a>
+        </div>
+      </div>
+      <div class="msg-ts">Just now</div>
+    </div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  showToast(`🔗 Shared ${game} tag!`);
+}
+const stickerSets = {
+  gaming: ['🎮','🕹️','🖱️','⌨️','🎯','🏹','💣','🔫','🛡️','⚔️','🗡️','🔰','🎲','♟️','🃏','🎰','📱','💻','🖥️','🕹'],
+  hype:   ['🔥','⚡','💥','🚀','💫','✨','🌟','⭐','🤯','😤','😈','👿','🤬','💢','🗯️','💪','🤜','👊','✊','🤙'],
+  feels:  ['😭','😂','🤣','😩','😫','🥲','😅','🤦','🤦‍♂️','🤦‍♀️','💀','☠️','😵','🫠','🥴','😬','😰','😱','🫣','🤡'],
+  wins:   ['🏆','🥇','🥈','🥉','🎖️','🏅','👑','🎊','🎉','🎈','🍾','🥂','👏','🙌','🫶','❤️‍🔥','💎','💰','🤑','🎁'],
+  trash:  ['💀','🤡','😂','🗑️','🧹','📉','👇','😴','🐢','🐛','🤏','💤','🥱','😒','🙄','😏','🫵','👋','✌️','🚪']
+};
+let currentStickerTab = 'gaming';
+
+function renderStickers(tab) {
+  const grid = document.getElementById('stickerGrid');
+  grid.innerHTML = stickerSets[tab].map(s =>
+    `<div class="stk" onclick="sendSticker('${s}')">${s}</div>`
+  ).join('');
+}
+renderStickers('gaming');
+
+function switchStickerTab(btn, tab) {
+  document.querySelectorAll('.stk-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentStickerTab = tab;
+  renderStickers(tab);
+}
+
+function toggleStickers() {
+  const panel = document.getElementById('stickerPanel');
+  panel.classList.toggle('open');
+}
+
+function sendSticker(emoji) {
+  const msgs = document.getElementById('cv-msgs');
+  const div = document.createElement('div');
+  div.className = 'msg-grp mine';
+  div.innerHTML = `<div class="msg-av2" style="background:linear-gradient(135deg,#1a1040,#2d1b69);">🦊</div><div class="bubbles"><div class="bubble bubble-sticker">${emoji}</div><div class="msg-ts">Just now</div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  document.getElementById('stickerPanel').classList.remove('open');
+  // reaction reply
+  const reacts = ['😂','🔥','💀','🤣','😭','👑','🤡','💪'];
+  setTimeout(() => {
+    const reply = document.createElement('div');
+    reply.className = 'msg-grp';
+    reply.innerHTML = `<div class="msg-av2" style="background:linear-gradient(135deg,#${currentChat?.c1||'0d2137'},#${currentChat?.c2||'0a3d5c'});">${currentChat?.emoji||'⚡'}</div><div class="bubbles"><div class="bubble bubble-sticker">${reacts[Math.floor(Math.random()*reacts.length)]}</div><div class="msg-ts">Just now</div></div>`;
+    msgs.appendChild(reply);
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 700 + Math.random()*400);
+}
+</script>
+</body>
+</html>
